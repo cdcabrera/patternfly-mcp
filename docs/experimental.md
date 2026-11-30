@@ -32,9 +32,9 @@ Using an experimental flag without the `experimental` prefix (CLI or programmati
 
 ## cacheDb
 
-Enables disk-backed persistent caching for remote network documentation requests using SQLite. Cold server starts hydrate from local storage to reduce outbound network requests and improve response times.
+Enables SQLite-backed caching (in-memory or disk-backed) for remote network documentation requests. When configured with a file or directory path, cold server starts hydrate from local storage to reduce outbound network requests and improve response times.
 
-> **Requirement**: Persistent disk cache requires **Node.js version 24 or higher** (`node:sqlite`). Running on Node.js < 24 will fail startup with a version requirement error.
+> **Requirement**: SQLite caching (`--experimental-cache-db`) requires **Node.js version 24 or higher** (`node:sqlite`). Running with this option on Node.js < 24 will fail startup with a version requirement error.
 
 ### Use cases
 
