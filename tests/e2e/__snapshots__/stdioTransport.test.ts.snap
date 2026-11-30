@@ -209,9 +209,9 @@ exports[`Logging should allow server debug logs: debug log 1`] = `
 ",
   "[DEBUG]: Merging collection patternfly-component-schemas records. (XXX)
 ",
-  "[DEBUG]: Failed to load https://raw.githubusercontent.com/rh-uxd/ai-handbook/refs/heads/main/docs.json from processing: Access denied: "setFetch URL" must be within the whitelisted URLs.
-",
   "[DEBUG]: Storing server collection patternfly-component-schemas records. (XXX)
+",
+  "[DEBUG]: Failed to load https://raw.githubusercontent.com/rh-uxd/ai-handbook/refs/heads/main/docs.json from processing: Access denied: "setFetch URL" must be within the whitelisted URLs.
 ",
   "[DEBUG]: Merging collection patternfly-docs records. (XXX)
 ",
