@@ -287,6 +287,7 @@ describe('createDb memoSettledAdapter integration & cold hydration', () => {
   });
 
   it('should persist settled entries to SQLite and hydrate on cold restart', async () => {
+    jest.useFakeTimers();
     const dbFile = join(testDir, 'cache.db');
 
     // Session 1: Write and persist to SQLite
@@ -303,7 +304,7 @@ describe('createDb memoSettledAdapter integration & cold hydration', () => {
     expect(worker1).toHaveBeenCalledTimes(1);
 
     // Allow asynchronous storeQueue flush to SQLite
-    await new Promise(resolve => setTimeout(resolve, 20));
+    await jest.advanceTimersByTimeAsync(0);
 
     // Verify SQLite row was persisted
     const row = dbInstance.db
@@ -328,9 +329,15 @@ describe('createDb memoSettledAdapter integration & cold hydration', () => {
     expect(worker2).not.toHaveBeenCalled();
 
     dbInstance2.close();
+    jest.useRealTimers();
   });
 
   it('should forward clear housekeeping to SQLite partition through settled adapter', async () => {
+    jest.useFakeTimers();
+    const mockSystemTime = 0;
+
+    jest.setSystemTime(mockSystemTime);
+
     dbInstance = createDb(':memory:');
     const store = dbInstance.memoStore<string>('isolated_ns', { expire: 50 });
     const memoized = memo(async (id: string) => `data-${id}`, {
@@ -339,19 +346,21 @@ describe('createDb memoSettledAdapter integration & cold hydration', () => {
 
     await memoized('item1');
     await memoized('item2');
-    await new Promise(resolve => setTimeout(resolve, 20));
+    await jest.advanceTimersByTimeAsync(0);
     expect(store.size).toBe(2);
 
     // Unexpired entries should be preserved on clear
     memoized.clear();
-    await new Promise(resolve => setTimeout(resolve, 20));
+    await jest.advanceTimersByTimeAsync(0);
     expect(store.size).toBe(2);
 
-    // Wait until entries expire, then clear should prune them
-    await new Promise(resolve => setTimeout(resolve, 60));
+    // Advance time past expiration (50ms), then clear should prune them
+    jest.setSystemTime(mockSystemTime + 60);
     memoized.clear();
-    await new Promise(resolve => setTimeout(resolve, 20));
+    await jest.advanceTimersByTimeAsync(0);
     expect(store.size).toBe(0);
+
+    jest.useRealTimers();
   });
 });
 
