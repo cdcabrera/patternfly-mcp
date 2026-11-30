@@ -492,11 +492,11 @@ const setFetch = ({ memoOptions }: SetFetchSettings = {}, options = getOptions()
   const state: FetchState = { phase: 'idle', progress: 0, bytesReceived: 0 };
   const listeners = new Set<(s: FetchState) => void>();
   const cancelReason = new Error('Request cancelled');
+  const inflight = new Map<unknown, unknown>();
 
   let controller: AbortController | undefined;
   let stream: Readable | undefined;
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
-  let inflight: { key: string; promise: Promise<FetchResponse> } | undefined;
   let updatedWhitelist = whitelist.urls;
   let isTestModeFetchBlocked = false;
 
@@ -525,37 +525,6 @@ const setFetch = ({ memoOptions }: SetFetchSettings = {}, options = getOptions()
         log.debug('status callback error:', formatUnknownError(error));
       }
     });
-  };
-
-  /**
-   * Prevent duplicating async tasks for the same key.
-   *
-   * @param {string} key - A unique identifier associated with the operation.
-   * @param {() => Promise<FetchResponse>} startFetch - Start the async operation and return a promise.
-   * @returns {Promise<FetchResponse>} Promise that resolves to the result of the async operation.
-   *
-   * @throws {FetchError} If an operation with the specified key is already in progress and a new
-   *     task is attempted.
-   */
-  const checkInflight = (key: string, startFetch: () => Promise<FetchResponse>): Promise<FetchResponse> => {
-    if (inflight) {
-      if (inflight.key === key) {
-        return inflight.promise;
-      }
-
-      return Promise.reject(new FetchError({
-        message: 'Fetch already in progress. Create a new setFetch.',
-        sanitize: xhrFetch.sanitizeMessages
-      }));
-    }
-
-    const promise = startFetch().finally(() => {
-      inflight = undefined;
-    });
-
-    inflight = { key, promise };
-
-    return promise;
   };
 
   /**
@@ -712,11 +681,45 @@ const setFetch = ({ memoOptions }: SetFetchSettings = {}, options = getOptions()
     }
   };
 
+  /**
+   * Execute a single-flight fetch request, deduplicating identical concurrent requests
+   * and rejecting concurrent requests with different arguments.
+   *
+   * @param url - URL to fetch.
+   * @param settings - Optional settings for the fetch request.
+   * @returns Promise that resolves to the fetch response.
+   *
+   * @throws {FetchError} If a different fetch operation is already in progress on this instance.
+   */
+  const executeInflight = memo(
+    async (url: string, settings: RequestInit = {}): Promise<FetchResponse> => {
+      if (inflight.size > 0) {
+        throw new FetchError({
+          message: 'Fetch already in progress. Create a new setFetch.',
+          sanitize: xhrFetch.sanitizeMessages
+        });
+      }
+
+      return executeFetch(url, settings).finally(() => {
+        inflight.clear();
+      });
+    },
+    {
+      cacheErrors: false,
+      cache: {
+        has: key => inflight.has(key),
+        get: key => inflight.get(key) as Promise<FetchResponse> | undefined,
+        set: (key, value) => inflight.set(key, value),
+        delete: key => inflight.delete(key),
+        clear: () => inflight.clear()
+      }
+    }
+  );
+
   const getFetch = (url: string, settings: RequestInit = {}) => {
     const updatedSettings = { method: 'GET', ...(settings || {}) };
-    const key = `${updatedSettings.method}:${url}`;
 
-    return checkInflight(key, () => executeFetch(url, updatedSettings));
+    return executeInflight(url, updatedSettings);
   };
 
   let fetchMemoOptions: MemoOptions<[url: string, settings?: RequestInit], Promise<FetchResponse>> | undefined = resourceMemoOptions.fetchUrl;

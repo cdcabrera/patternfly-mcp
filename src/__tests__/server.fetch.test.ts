@@ -527,8 +527,16 @@ describe('setFetch', () => {
     (global.fetch as jest.Mock).mockReturnValue(new Promise(() => {})); // Hang
     const { get } = setFetch();
 
-    get('https://patternfly.org/a');
+    const p1 = get('https://patternfly.org/a', { headers: { 'Accept-Language': 'en' } });
+
     await expect(get('https://patternfly.org/b')).rejects.toThrow('Fetch already in progress');
+    await expect(
+      get('https://patternfly.org/a', { headers: { 'Accept-Language': 'fr' } })
+    ).rejects.toThrow('Fetch already in progress');
+
+    // Original in-flight request remains cached and is not evicted by rejected concurrent calls
+    expect(get('https://patternfly.org/a', { headers: { 'Accept-Language': 'en' } })).toBe(p1);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 
   it('should handle cancel properly', async () => {
@@ -767,7 +775,7 @@ describe('setFetch', () => {
       })
     );
 
-    expect(memoSpy).toHaveBeenCalledTimes(1);
+    expect(memoSpy).toHaveBeenCalledTimes(2);
     expect(resultA).toBe(resultB);
     expect(resultA).toEqual(expect.objectContaining({
       type: 'text',
