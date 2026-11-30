@@ -1,5 +1,10 @@
 import { DatabaseSync } from 'node:sqlite';
-import { createDbMemoStore, initMemoCacheTable } from '../server.dbMemoStore';
+import {
+  createDbMemoStore,
+  getStatements,
+  initMemoCacheTable,
+  prepareStatements
+} from '../server.dbMemoStore';
 import type { MemoSettled } from '../server.cachingAdapter';
 
 describe('initMemoCacheTable', () => {
@@ -37,6 +42,53 @@ describe('initMemoCacheTable', () => {
   });
 });
 
+describe('prepareStatements & getStatements', () => {
+  afterEach(() => {
+    prepareStatements.memo.clear();
+  });
+
+  it('should memoize compiled statements for the same DatabaseSync reference', () => {
+    const db = new DatabaseSync(':memory:');
+    const first = prepareStatements.memo(db);
+    const second = prepareStatements.memo(db);
+
+    expect(first).toBe(second);
+    db.close();
+  });
+
+  it('should re-prepare statements when a db getter returns a new DatabaseSync instance', () => {
+    let activeDb = new DatabaseSync(':memory:');
+    const store = createDbMemoStore<string>(() => activeDb, 'dynamic_ns');
+
+    store.set('k1', { status: 'fulfilled', value: 'v1' });
+    expect(store.get('k1')).toEqual({ status: 'fulfilled', value: 'v1' });
+
+    // Simulate database recreation by swapping the underlying DatabaseSync instance
+    activeDb.close();
+    activeDb = new DatabaseSync(':memory:');
+
+    expect(store.get('k1')).toBeUndefined();
+    store.set('k2', { status: 'fulfilled', value: 'v2' });
+    expect(store.get('k2')).toEqual({ status: 'fulfilled', value: 'v2' });
+
+    activeDb.close();
+  });
+
+  it('should expose bound all, get, and run helpers via getStatements', () => {
+    const db = new DatabaseSync(':memory:');
+    const statements = getStatements(db);
+
+    expect(typeof statements.stmtGet.get).toBe('function');
+    expect(typeof statements.stmtSet.run).toBe('function');
+    expect(typeof statements.stmtKeys.all).toBe('function');
+
+    statements.stmtSet.run('ns', 'hash1', '{"status":"fulfilled","value":"ok"}', 'fulfilled', 0, 1000, null, 1000);
+    expect(statements.stmtHas.get('ns', 'hash1', 1000)).toBeDefined();
+
+    db.close();
+  });
+});
+
 describe('createDbMemoStore', () => {
   let db: DatabaseSync;
 
@@ -46,6 +98,7 @@ describe('createDbMemoStore', () => {
 
   afterEach(() => {
     db.close();
+    prepareStatements.memo.clear();
   });
 
   it('should set, has, and get entries within a namespace', () => {

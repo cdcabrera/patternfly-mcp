@@ -1,6 +1,12 @@
-import { type DatabaseSync, type StatementSync } from 'node:sqlite';
+import {
+  type DatabaseSync,
+  type SQLInputValue,
+  type SQLOutputValue,
+  type StatementResultingChanges,
+  type StatementSync
+} from 'node:sqlite';
 import { generateHash } from './server.helpers';
-import type { MemoMapLike } from './server.caching';
+import { memo, type MemoMapLike } from './server.caching';
 import type { MemoSettled } from './server.cachingAdapter';
 
 /**
@@ -70,83 +76,129 @@ const initMemoCacheTable = (db: DatabaseSync): void => {
 };
 
 /**
+ * Compile prepared statements for the memo_cache table on a given DatabaseSync instance.
+ *
+ * @param db - The SQLite DatabaseSync instance.
+ * @returns Object containing compiled StatementSync instances.
+ */
+const prepareStatements = (db: DatabaseSync) => {
+  initMemoCacheTable(db);
+
+  return {
+    stmtHas: db.prepare(`
+      SELECT 1 FROM memo_cache
+      WHERE namespace = ? AND key_hash = ? AND (expires_at IS NULL OR expires_at > ?)
+      LIMIT 1;
+    `),
+    stmtGet: db.prepare(`
+      SELECT value, expires_at FROM memo_cache
+      WHERE namespace = ? AND key_hash = ? AND (expires_at IS NULL OR expires_at > ?)
+      LIMIT 1;
+    `),
+    stmtUpdateAccess: db.prepare(`
+      UPDATE memo_cache
+      SET access_count = access_count + 1, last_accessed_at = ?
+      WHERE namespace = ? AND key_hash = ?;
+    `),
+    stmtSet: db.prepare(`
+      INSERT INTO memo_cache (
+        namespace, key_hash, value, status, is_promise, created_at, expires_at, access_count, last_accessed_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)
+      ON CONFLICT(namespace, key_hash) DO UPDATE SET
+        value = excluded.value,
+        status = excluded.status,
+        is_promise = excluded.is_promise,
+        expires_at = excluded.expires_at,
+        access_count = memo_cache.access_count + 1,
+        last_accessed_at = excluded.last_accessed_at;
+    `),
+    stmtDelete: db.prepare(`
+      DELETE FROM memo_cache WHERE namespace = ? AND key_hash = ?;
+    `),
+    stmtClear: db.prepare(`
+      DELETE FROM memo_cache WHERE namespace = ?;
+    `),
+    stmtPruneExpiredNamespace: db.prepare(`
+      DELETE FROM memo_cache
+      WHERE namespace = ? AND expires_at IS NOT NULL AND expires_at <= ?;
+    `),
+    stmtSize: db.prepare(`
+      SELECT COUNT(*) as count FROM memo_cache
+      WHERE namespace = ? AND (expires_at IS NULL OR expires_at > ?);
+    `),
+    stmtKeys: db.prepare(`
+      SELECT key_hash FROM memo_cache
+      WHERE namespace = ? AND (expires_at IS NULL OR expires_at > ?)
+      ORDER BY created_at ASC;
+    `),
+    stmtEntries: db.prepare(`
+      SELECT key_hash, value FROM memo_cache
+      WHERE namespace = ? AND (expires_at IS NULL OR expires_at > ?)
+      ORDER BY created_at ASC;
+    `)
+  };
+};
+
+/**
+ * Memoize statement compilation by DatabaseSync instance reference.
+ */
+prepareStatements.memo = memo(prepareStatements, {
+  keyHash: ([targetDb]) => targetDb
+});
+
+/**
+ * Resolve prepared statements bound to the active DatabaseSync instance.
+ *
+ * @param db - DatabaseSync instance or getter returning the active DatabaseSync instance.
+ * @returns Bound statement helpers matching the StatementSync execution surface.
+ */
+const getStatements = (db: DatabaseSync | (() => DatabaseSync)) => {
+  const resolveDb = typeof db === 'function' ? db : () => db;
+  const initialStatements = prepareStatements.memo(resolveDb());
+
+  type StatementKey = keyof typeof initialStatements;
+
+  const bindStatement = (key: StatementKey): Pick<StatementSync, 'all' | 'get' | 'run'> => ({
+    all: (...params: [Record<string, SQLInputValue>, ...SQLInputValue[]] | SQLInputValue[]) =>
+      (prepareStatements.memo(resolveDb())[key].all as (...args: typeof params) => Record<string, SQLOutputValue>[])(...params),
+    get: (...params: [Record<string, SQLInputValue>, ...SQLInputValue[]] | SQLInputValue[]) =>
+      (prepareStatements.memo(resolveDb())[key].get as (...args: typeof params) => Record<string, SQLOutputValue> | undefined)(...params),
+    run: (...params: [Record<string, SQLInputValue>, ...SQLInputValue[]] | SQLInputValue[]) =>
+      (prepareStatements.memo(resolveDb())[key].run as (...args: typeof params) => StatementResultingChanges)(...params)
+  });
+
+  return Object.fromEntries(
+    (Object.keys(initialStatements) as StatementKey[]).map(key => [key, bindStatement(key)])
+  ) as Record<StatementKey, Pick<StatementSync, 'all' | 'get' | 'run'>>;
+};
+
+/**
  * Create a namespace-partitioned MemoMapLike store backed by the memo_cache table.
  *
- * @param db - DatabaseSync instance.
+ * @param db - DatabaseSync instance or getter returning the active DatabaseSync instance.
  * @param namespace - Partition namespace identifier.
  * @param [options] - Partition options such as expire.
  * @returns MemoMapLike store compatible with memoSettledAdapter.
  */
 const createDbMemoStore = <V = unknown>(
-  db: DatabaseSync,
+  db: DatabaseSync | (() => DatabaseSync),
   namespace: string,
   options: DbMemoStoreOptions = {}
 ): MemoMapLike<unknown, MemoSettled<V>> => {
-  initMemoCacheTable(db);
-
   const { expire, pruneIntervalMs = DEFAULT_PRUNE_INTERVAL_MS } = options;
   let lastPrunedAt = Date.now();
-
-  const stmtHas: StatementSync = db.prepare(`
-    SELECT 1 FROM memo_cache
-    WHERE namespace = ? AND key_hash = ? AND (expires_at IS NULL OR expires_at > ?)
-    LIMIT 1;
-  `);
-
-  const stmtGet: StatementSync = db.prepare(`
-    SELECT value, expires_at FROM memo_cache
-    WHERE namespace = ? AND key_hash = ? AND (expires_at IS NULL OR expires_at > ?)
-    LIMIT 1;
-  `);
-
-  const stmtUpdateAccess: StatementSync = db.prepare(`
-    UPDATE memo_cache
-    SET access_count = access_count + 1, last_accessed_at = ?
-    WHERE namespace = ? AND key_hash = ?;
-  `);
-
-  const stmtSet: StatementSync = db.prepare(`
-    INSERT INTO memo_cache (
-      namespace, key_hash, value, status, is_promise, created_at, expires_at, access_count, last_accessed_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)
-    ON CONFLICT(namespace, key_hash) DO UPDATE SET
-      value = excluded.value,
-      status = excluded.status,
-      is_promise = excluded.is_promise,
-      expires_at = excluded.expires_at,
-      access_count = memo_cache.access_count + 1,
-      last_accessed_at = excluded.last_accessed_at;
-  `);
-
-  const stmtDelete: StatementSync = db.prepare(`
-    DELETE FROM memo_cache WHERE namespace = ? AND key_hash = ?;
-  `);
-
-  const stmtClear: StatementSync = db.prepare(`
-    DELETE FROM memo_cache WHERE namespace = ?;
-  `);
-
-  const stmtPruneExpiredNamespace: StatementSync = db.prepare(`
-    DELETE FROM memo_cache
-    WHERE namespace = ? AND expires_at IS NOT NULL AND expires_at <= ?;
-  `);
-
-  const stmtSize: StatementSync = db.prepare(`
-    SELECT COUNT(*) as count FROM memo_cache
-    WHERE namespace = ? AND (expires_at IS NULL OR expires_at > ?);
-  `);
-
-  const stmtKeys: StatementSync = db.prepare(`
-    SELECT key_hash FROM memo_cache
-    WHERE namespace = ? AND (expires_at IS NULL OR expires_at > ?)
-    ORDER BY created_at ASC;
-  `);
-
-  const stmtEntries: StatementSync = db.prepare(`
-    SELECT key_hash, value FROM memo_cache
-    WHERE namespace = ? AND (expires_at IS NULL OR expires_at > ?)
-    ORDER BY created_at ASC;
-  `);
+  const {
+    stmtHas,
+    stmtGet,
+    stmtUpdateAccess,
+    stmtSet,
+    stmtDelete,
+    stmtClear,
+    stmtPruneExpiredNamespace,
+    stmtSize,
+    stmtKeys,
+    stmtEntries
+  } = getStatements(db);
 
   const toKeyHash = (key: unknown): string => (typeof key === 'string' ? key : generateHash(key));
 
@@ -223,7 +275,7 @@ const createDbMemoStore = <V = unknown>(
     get size(): number {
       const row = stmtSize.get(namespace, Date.now()) as { count: number } | undefined;
 
-      return Number(row?.count ?? 0);
+      return Number(row?.count || 0);
     },
 
     keys(): IterableIterator<unknown> {
@@ -251,8 +303,10 @@ const createDbMemoStore = <V = unknown>(
 
 export {
   createDbMemoStore,
+  getStatements,
   initMemoCacheTable,
   MEMO_CACHE_SCHEMA_SQL,
+  prepareStatements,
   type DbMemoStoreOptions,
   type MemoCacheRow
 };

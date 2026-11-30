@@ -54,6 +54,10 @@ describe('createDb', () => {
     expect(store.size).toBe(1);
   });
 
+  it('should allow pruneExpired on a fresh database before any memoStore is created', () => {
+    expect(dbInstance.pruneExpired()).toBe(0);
+  });
+
   it('should prune expired entries globally and by namespace', () => {
     jest.useFakeTimers();
     const now = 500000;
@@ -238,6 +242,29 @@ describe('createDb file-backed persistence & self-healing', () => {
 
     store.set('key', { status: 'fulfilled', value: 'recovered' });
     expect(store.get('key')).toEqual({ status: 'fulfilled', value: 'recovered' });
+
+    dbInstance.close();
+  });
+
+  it('should recreate the database file and re-prepare statements if deleted while open', () => {
+    const dbFile = join(testDir, 'nested', 'recreate.db');
+    const dbInstance = createDb(dbFile);
+    const store = dbInstance.memoStore<string>('live_ns');
+
+    store.set('key1', { status: 'fulfilled', value: 'initial' });
+    expect(existsSync(dbFile)).toBe(true);
+    expect(store.get('key1')).toEqual({ status: 'fulfilled', value: 'initial' });
+
+    // Delete the database file and its parent directory while the connection is active
+    rmSync(join(testDir, 'nested'), { recursive: true, force: true });
+    expect(existsSync(dbFile)).toBe(false);
+
+    // Subsequent store operations should transparently recreate the directory, DB file, and statements
+    expect(store.get('key1')).toBeUndefined();
+    store.set('key2', { status: 'fulfilled', value: 'recreated' });
+    expect(existsSync(dbFile)).toBe(true);
+    expect(store.get('key2')).toEqual({ status: 'fulfilled', value: 'recreated' });
+    expect(dbInstance.pruneExpired()).toBe(0);
 
     dbInstance.close();
   });

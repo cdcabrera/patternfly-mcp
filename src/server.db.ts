@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, renameSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { log } from './logger';
-import { createDbMemoStore, type DbMemoStoreOptions } from './server.dbMemoStore';
+import { createDbMemoStore, initMemoCacheTable, type DbMemoStoreOptions } from './server.dbMemoStore';
 import { memo, type MemoMapLike } from './server.caching';
 import { type MemoSettled } from './server.cachingAdapter';
 import { getOptions } from './options.context';
@@ -117,6 +117,14 @@ const quarantineCorruptDb = (filePath: string): string => {
  * @returns Open DatabaseSync instance.
  */
 const openDatabase = (resolvedPath: string, busyTimeout: number): DatabaseSync => {
+  if (resolvedPath !== IN_MEMORY_DB) {
+    const parentDir = dirname(resolvedPath);
+
+    if (!existsSync(parentDir)) {
+      mkdirSync(parentDir, { recursive: true });
+    }
+  }
+
   const db = new DatabaseSync(resolvedPath);
 
   log.debug(`Opening SQLite database (${resolvedPath})`);
@@ -128,6 +136,7 @@ const openDatabase = (resolvedPath: string, busyTimeout: number): DatabaseSync =
     PRAGMA trusted_schema = OFF;
     PRAGMA busy_timeout = ${busyTimeout};
   `);
+  initMemoCacheTable(db);
 
   return db;
 };
@@ -157,10 +166,22 @@ const createDb = (database: string = IN_MEMORY_DB, options: GlobalOptions = getO
     }
   }
 
+  const ensureDb = (): DatabaseSync => {
+    if (resolvedPath !== IN_MEMORY_DB && db.isOpen && !existsSync(resolvedPath)) {
+      log.warn(`SQLite database file missing on disk, recreating (${resolvedPath})`);
+      db.close();
+      db = openDatabase(resolvedPath, busyTimeoutMs);
+    }
+
+    return db;
+  };
+
   const checkpoint = (): void => {
     if (db.isOpen) {
+      const activeDb = ensureDb();
+
       try {
-        db.exec('PRAGMA wal_checkpoint(TRUNCATE);');
+        activeDb.exec('PRAGMA wal_checkpoint(TRUNCATE);');
       } catch {
         // Ignore checkpoint errors during shutdown
       }
@@ -168,22 +189,25 @@ const createDb = (database: string = IN_MEMORY_DB, options: GlobalOptions = getO
   };
 
   const pruneExpired = (targetNamespace?: string): number => {
+    const activeDb = ensureDb();
     const now = Date.now();
 
     if (targetNamespace) {
-      const result = db.prepare(`
+      const result = activeDb.prepare(`
         DELETE FROM memo_cache WHERE namespace = ? AND expires_at IS NOT NULL AND expires_at <= ?;
       `).run(targetNamespace, now);
 
       return Number(result.changes);
     }
-    const result = db.prepare('DELETE FROM memo_cache WHERE expires_at IS NOT NULL AND expires_at <= ?;').run(now);
+    const result = activeDb.prepare('DELETE FROM memo_cache WHERE expires_at IS NOT NULL AND expires_at <= ?;').run(now);
 
     return Number(result.changes);
   };
 
   return {
-    db,
+    get db() {
+      return ensureDb();
+    },
     checkpoint,
     pruneExpired,
     close(): void {
@@ -193,7 +217,7 @@ const createDb = (database: string = IN_MEMORY_DB, options: GlobalOptions = getO
       }
     },
     memoStore<V = unknown>(namespace: string, storeOptions?: DbMemoStoreOptions): MemoMapLike<unknown, MemoSettled<V>> {
-      return createDbMemoStore<V>(db, namespace, storeOptions);
+      return createDbMemoStore<V>(ensureDb, namespace, storeOptions);
     }
   };
 };
