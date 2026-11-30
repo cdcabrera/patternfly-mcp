@@ -5,7 +5,7 @@ import { formatUnknownError, log } from './logger';
 import { sanitizeMessage } from './logger.helpers';
 import { memo, type MemoOptions, type MemoReturn } from './server.caching';
 import { assertInputUrlWhiteListed } from './server.assertions';
-import { isUrl } from './server.helpers';
+import { isPlainObject, isUrl } from './server.helpers';
 import { type WhitelistUrl } from './options.defaults';
 import { memoSettledAdapter } from './server.cachingAdapter';
 import { createDb } from './server.db';
@@ -98,7 +98,7 @@ interface FetchResponse {
  * @property {MemoOptions} [memoOptions] - Options for memoization of fetch requests.
  */
 interface SetFetchSettings {
-  memoOptions?: MemoOptions;
+  memoOptions?: MemoOptions<[url: string, settings?: RequestInit], Promise<FetchResponse>>;
 }
 
 /**
@@ -721,7 +721,7 @@ const setFetch = ({ memoOptions }: SetFetchSettings = {}, options = getOptions()
     return checkInflight(key, () => executeFetch(url, updatedSettings));
   };
 
-  let fetchMemoOptions: any = resourceMemoOptions.fetchUrl;
+  let fetchMemoOptions: MemoOptions<[url: string, settings?: RequestInit], Promise<FetchResponse>> | undefined = resourceMemoOptions.fetchUrl;
 
   if (cacheDb.enabled) {
     fetchMemoOptions = {
@@ -735,27 +735,9 @@ const setFetch = ({ memoOptions }: SetFetchSettings = {}, options = getOptions()
         }
       )
     };
-  } else if (memoOptions?.expire) {
+  } else if (isPlainObject(memoOptions)) {
     fetchMemoOptions = memoOptions;
   }
-
-  /*
-  const fetchMemoOptions = {
-    ...options.resourceMemoOptions.fetchUrl,
-    ...(cacheDb.enabled
-      ? {
-        cache: memoSettledAdapter<unknown, Promise<FetchResponse>>(
-          createDb(options.cacheDb.dbPath, options).memoStore('fetch_get', cacheDb),
-          cacheDb
-          {
-            cacheErrors: options.resourceMemoOptions.fetchUrl.cacheErrors,
-            expire: options.resourceMemoOptions.fetchUrl.expire
-          }
-        )
-      }
-      : {})
-  };
-  */
 
   getFetch.memo = memo(
     async (url: string, settings?: RequestInit) => await getFetch(url, settings),

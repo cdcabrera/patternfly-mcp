@@ -778,6 +778,20 @@ describe('setFetch', () => {
     memoSpy.mockRestore();
   });
 
+  it('should allow overriding memoOptions when cacheDb is disabled', () => {
+    const memoSpy = jest.spyOn(serverCaching, 'memo');
+    const customMemoOptions = { cacheLimit: 5, cacheErrors: true };
+
+    setFetch({ memoOptions: customMemoOptions });
+
+    expect(memoSpy).toHaveBeenCalledWith(
+      expect.any(Function),
+      customMemoOptions
+    );
+
+    memoSpy.mockRestore();
+  });
+
   it('should use createDb.memo and memoSettledAdapter when cacheDb is enabled', async () => {
     const options = {
       ...getOptions(),
