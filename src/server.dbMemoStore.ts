@@ -2,8 +2,7 @@ import {
   type DatabaseSync,
   type SQLInputValue,
   type SQLOutputValue,
-  type StatementResultingChanges,
-  type StatementSync
+  type StatementResultingChanges
 } from 'node:sqlite';
 import { generateHash } from './server.helpers';
 import { memo, type MemoMapLike } from './server.caching';
@@ -33,6 +32,15 @@ interface MemoCacheRow {
   expires_at: number | null;
   access_count: number;
   last_accessed_at: number;
+}
+
+/**
+ * Minimal execution surface of a prepared SQLite statement.
+ */
+interface BoundStatement {
+  all: (...params: SQLInputValue[]) => Record<string, SQLOutputValue>[];
+  get: (...params: SQLInputValue[]) => Record<string, SQLOutputValue> | undefined;
+  run: (...params: SQLInputValue[]) => StatementResultingChanges;
 }
 
 /**
@@ -158,18 +166,19 @@ const getStatements = (db: DatabaseSync | (() => DatabaseSync)) => {
 
   type StatementKey = keyof typeof initialStatements;
 
-  const bindStatement = (key: StatementKey): Pick<StatementSync, 'all' | 'get' | 'run'> => ({
-    all: (...params: [Record<string, SQLInputValue>, ...SQLInputValue[]] | SQLInputValue[]) =>
-      (prepareStatements.memo(resolveDb())[key].all as (...args: typeof params) => Record<string, SQLOutputValue>[])(...params),
-    get: (...params: [Record<string, SQLInputValue>, ...SQLInputValue[]] | SQLInputValue[]) =>
-      (prepareStatements.memo(resolveDb())[key].get as (...args: typeof params) => Record<string, SQLOutputValue> | undefined)(...params),
-    run: (...params: [Record<string, SQLInputValue>, ...SQLInputValue[]] | SQLInputValue[]) =>
-      (prepareStatements.memo(resolveDb())[key].run as (...args: typeof params) => StatementResultingChanges)(...params)
-  });
+  const bindStatement = (key: StatementKey): BoundStatement => {
+    const getActive = () => prepareStatements.memo(resolveDb())[key];
+
+    return {
+      all: (...params) => getActive().all(...params),
+      get: (...params) => getActive().get(...params),
+      run: (...params) => getActive().run(...params)
+    };
+  };
 
   return Object.fromEntries(
     (Object.keys(initialStatements) as StatementKey[]).map(key => [key, bindStatement(key)])
-  ) as Record<StatementKey, Pick<StatementSync, 'all' | 'get' | 'run'>>;
+  ) as Record<StatementKey, BoundStatement>;
 };
 
 /**
