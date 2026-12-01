@@ -682,7 +682,8 @@ const setFetch = ({ memoOptions }: SetFetchSettings = {}, options = getOptions()
   const getFetch = (url: string, settings: RequestInit = {}) => {
     const updatedSettings = { method: 'GET', ...(settings || {}) };
 
-    if (state.phase === 'loading') {
+    // Controller is defined for the entire process, then undefined.
+    if (controller) {
       return Promise.reject(new FetchError({
         message: 'Fetch already in progress. Create a new setFetch.',
         sanitize: xhrFetch.sanitizeMessages
