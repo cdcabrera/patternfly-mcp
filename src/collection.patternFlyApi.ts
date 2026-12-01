@@ -214,7 +214,6 @@ const MIN_API_QUALITY_THRESHOLD = 0.95;
  */
 const probeHealth = async (options = getOptions()): Promise<boolean> => {
   const { base } = options.patternflyOptions.api;
-  const { get } = setFetch();
   let successCount = 0;
   let isLastSuccess = false;
 
@@ -224,6 +223,7 @@ const probeHealth = async (options = getOptions()): Promise<boolean> => {
     isLastSuccess = false;
 
     try {
+      const { get } = setFetch();
       const response = await get(base, { method: 'HEAD' });
 
       if (response.status < 400) {
