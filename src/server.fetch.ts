@@ -491,7 +491,6 @@ const setFetch = ({ memoOptions }: SetFetchSettings = {}, options = getOptions()
   const state: FetchState = { phase: 'idle', progress: 0, bytesReceived: 0 };
   const listeners = new Set<(s: FetchState) => void>();
   const cancelReason = new Error('Request cancelled');
-  let active: Promise<FetchResponse> | undefined;
 
   let controller: AbortController | undefined;
   let stream: Readable | undefined;
@@ -683,22 +682,14 @@ const setFetch = ({ memoOptions }: SetFetchSettings = {}, options = getOptions()
   const getFetch = (url: string, settings: RequestInit = {}) => {
     const updatedSettings = { method: 'GET', ...(settings || {}) };
 
-    if (active) {
+    if (state.phase === 'loading') {
       return Promise.reject(new FetchError({
         message: 'Fetch already in progress. Create a new setFetch.',
         sanitize: xhrFetch.sanitizeMessages
       }));
     }
 
-    const promise = executeFetch(url, updatedSettings).finally(() => {
-      if (active === promise) {
-        active = undefined;
-      }
-    });
-
-    active = promise;
-
-    return promise;
+    return executeFetch(url, updatedSettings);
   };
 
   let fetchMemoOptions: MemoOptions<[url: string, settings?: RequestInit], Promise<FetchResponse>> | undefined = resourceMemoOptions.fetchUrl;
