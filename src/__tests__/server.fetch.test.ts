@@ -512,24 +512,16 @@ describe('setFetch', () => {
     });
   });
 
-  it('should de-duplicate concurrent requests to the same URL', async () => {
+  it('should reject concurrent requests while one fetch is in-flight', async () => {
     (global.fetch as jest.Mock).mockReturnValue(new Promise(() => {})); // Hang
     const { get } = setFetch();
 
-    const p1 = get('https://patternfly.org/data');
-    const p2 = get('https://patternfly.org/data');
-
-    expect(p1).toBe(p2);
-    expect(global.fetch).toHaveBeenCalledTimes(1);
-  });
-
-  it('should reject concurrent requests to different URLs', async () => {
-    (global.fetch as jest.Mock).mockReturnValue(new Promise(() => {})); // Hang
-    const { get } = setFetch();
-
-    const p1 = get('https://patternfly.org/a', { headers: { 'Accept-Language': 'en' } });
+    get('https://patternfly.org/a', { headers: { 'Accept-Language': 'en' } });
 
     await expect(get('https://patternfly.org/b')).rejects.toThrow('Fetch already in progress');
+    await expect(get('https://patternfly.org/a', { headers: { 'Accept-Language': 'en' } })).rejects.toThrow(
+      'Fetch already in progress'
+    );
     await expect(
       get('https://patternfly.org/a', { headers: { 'Accept-Language': 'fr' } })
     ).rejects.toThrow('Fetch already in progress');
@@ -537,12 +529,10 @@ describe('setFetch', () => {
       get('https://patternfly.org/a', { headers: new Headers({ 'Accept-Language': 'fr' }) })
     ).rejects.toThrow('Fetch already in progress');
 
-    // Original in-flight request remains cached and is not evicted by rejected concurrent calls
-    expect(get('https://patternfly.org/a', { headers: { 'Accept-Language': 'en' } })).toBe(p1);
     expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 
-  it('should not evict a pending same-key retry after a rejected request', async () => {
+  it('should allow retry after failure and reject concurrent requests while retry is in-flight', async () => {
     let rejectFirst: (err: unknown) => void = () => {};
 
     (global.fetch as jest.Mock)
@@ -561,10 +551,10 @@ describe('setFetch', () => {
 
     const retryAttempt = get('https://patternfly.org/retry');
 
-    // A concurrent request to a different URL while retry is pending must still be rejected
     await expect(get('https://patternfly.org/other')).rejects.toThrow('Fetch already in progress');
-    expect(get('https://patternfly.org/retry')).toBe(retryAttempt);
+    await expect(get('https://patternfly.org/retry')).rejects.toThrow('Fetch already in progress');
     expect(global.fetch).toHaveBeenCalledTimes(2);
+    expect(retryAttempt).toBeDefined();
   });
 
   it('should handle cancel properly', async () => {
@@ -803,7 +793,7 @@ describe('setFetch', () => {
       })
     );
 
-    expect(memoSpy).toHaveBeenCalledTimes(2);
+    expect(memoSpy).toHaveBeenCalledTimes(1);
     expect(resultA).toBe(resultB);
     expect(resultA).toEqual(expect.objectContaining({
       type: 'text',

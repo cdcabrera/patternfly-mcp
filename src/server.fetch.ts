@@ -455,10 +455,9 @@ const preflight = async (
  *
  * @note
  * **Single-flight by design.** Each `setFetch()` call returns an isolated instance
- * with its own in-flight tracking (`inflight` is closure state, not module state).
+ * with its own in-flight tracking (`active` is closure state, not module state).
  * A given instance will service **one active request at a time**:
- *   - A second `get(sameUrl)` while one is in-flight returns the same promise (de-dup).
- *   - A second `get(otherUrl)` while one is in-flight rejects with `FetchError`
+ *   - Any second `get` while one is in-flight rejects with `FetchError`
  *     ("Fetch already in progress. Create a new setFetch.").
  * Callers that need parallelism should instantiate a new `setFetch()` per request.
  *
@@ -492,7 +491,7 @@ const setFetch = ({ memoOptions }: SetFetchSettings = {}, options = getOptions()
   const state: FetchState = { phase: 'idle', progress: 0, bytesReceived: 0 };
   const listeners = new Set<(s: FetchState) => void>();
   const cancelReason = new Error('Request cancelled');
-  const inflight = new Map<unknown, unknown>();
+  let active: Promise<FetchResponse> | undefined;
 
   let controller: AbortController | undefined;
   let stream: Readable | undefined;
@@ -681,52 +680,25 @@ const setFetch = ({ memoOptions }: SetFetchSettings = {}, options = getOptions()
     }
   };
 
-  /**
-   * Execute a single-flight fetch request, deduplicating identical concurrent requests
-   * and rejecting concurrent requests with different arguments.
-   *
-   * @param url - URL to fetch.
-   * @param settings - Optional settings for the fetch request.
-   * @returns Promise that resolves to the fetch response.
-   *
-   * @throws {FetchError} If a different fetch operation is already in progress on this instance.
-   */
-  const executeInflight = memo(
-    async (url: string, settings: RequestInit = {}): Promise<FetchResponse> => {
-      if (inflight.size > 0) {
-        throw new FetchError({
-          message: 'Fetch already in progress. Create a new setFetch.',
-          sanitize: xhrFetch.sanitizeMessages
-        });
-      }
-
-      // Clear on fulfillment (.then) only. For rejections leverage memo's native
-      // cacheErrors `false` handler calls. This is intentional to prevent
-      // duplicated effort instead of using `.finally`, which could cause
-      // an early `.clear` for the same key.
-      return executeFetch(url, settings).then(response => {
-        inflight.clear();
-
-        return response;
-      });
-    },
-    {
-      cacheErrors: false,
-      // Omit `size` and `keys` so normalizeMapLike disables cacheLimit.
-      cache: {
-        has: key => inflight.has(key),
-        get: key => inflight.get(key) as Promise<FetchResponse> | undefined,
-        set: (key, value) => inflight.set(key, value),
-        delete: key => inflight.delete(key),
-        clear: () => inflight.clear()
-      }
-    }
-  );
-
   const getFetch = (url: string, settings: RequestInit = {}) => {
     const updatedSettings = { method: 'GET', ...(settings || {}) };
 
-    return executeInflight(url, updatedSettings);
+    if (active) {
+      return Promise.reject(new FetchError({
+        message: 'Fetch already in progress. Create a new setFetch.',
+        sanitize: xhrFetch.sanitizeMessages
+      }));
+    }
+
+    const promise = executeFetch(url, updatedSettings).finally(() => {
+      if (active === promise) {
+        active = undefined;
+      }
+    });
+
+    active = promise;
+
+    return promise;
   };
 
   let fetchMemoOptions: MemoOptions<[url: string, settings?: RequestInit], Promise<FetchResponse>> | undefined = resourceMemoOptions.fetchUrl;
