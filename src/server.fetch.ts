@@ -700,12 +700,19 @@ const setFetch = ({ memoOptions }: SetFetchSettings = {}, options = getOptions()
         });
       }
 
-      return executeFetch(url, settings).finally(() => {
+      // Clear on fulfillment (.then) only. For rejections leverage memo's native
+      // cacheErrors `false` handler calls. This is intentional to prevent
+      // duplicated effort instead of using `.finally`, which could cause
+      // an early `.clear` for the same key.
+      return executeFetch(url, settings).then(response => {
         inflight.clear();
+
+        return response;
       });
     },
     {
       cacheErrors: false,
+      // Omit `size` and `keys` so normalizeMapLike disables cacheLimit.
       cache: {
         has: key => inflight.has(key),
         get: key => inflight.get(key) as Promise<FetchResponse> | undefined,
@@ -728,8 +735,10 @@ const setFetch = ({ memoOptions }: SetFetchSettings = {}, options = getOptions()
     fetchMemoOptions = memoOptions;
   }
 
+  // Keep `async` but avoid a redundant return `await` to prevent extra microtask
+  // on settlement.
   getFetch.memo = memo(
-    async (url: string, settings?: RequestInit) => await getFetch(url, settings),
+    async (url: string, settings?: RequestInit) => getFetch(url, settings),
     fetchMemoOptions
   );
 

@@ -533,10 +533,38 @@ describe('setFetch', () => {
     await expect(
       get('https://patternfly.org/a', { headers: { 'Accept-Language': 'fr' } })
     ).rejects.toThrow('Fetch already in progress');
+    await expect(
+      get('https://patternfly.org/a', { headers: new Headers({ 'Accept-Language': 'fr' }) })
+    ).rejects.toThrow('Fetch already in progress');
 
     // Original in-flight request remains cached and is not evicted by rejected concurrent calls
     expect(get('https://patternfly.org/a', { headers: { 'Accept-Language': 'en' } })).toBe(p1);
     expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('should not evict a pending same-key retry after a rejected request', async () => {
+    let rejectFirst: (err: unknown) => void = () => {};
+
+    (global.fetch as jest.Mock)
+      .mockImplementationOnce(() => new Promise((_, reject) => {
+        rejectFirst = reject;
+      }))
+      .mockImplementationOnce(() => new Promise(() => {})); // Second attempt hangs in-flight
+
+    const { get } = setFetch();
+
+    const firstAttempt = get('https://patternfly.org/retry');
+
+    rejectFirst(new Error('network failure'));
+
+    await expect(firstAttempt).rejects.toThrow('network failure');
+
+    const retryAttempt = get('https://patternfly.org/retry');
+
+    // A concurrent request to a different URL while retry is pending must still be rejected
+    await expect(get('https://patternfly.org/other')).rejects.toThrow('Fetch already in progress');
+    expect(get('https://patternfly.org/retry')).toBe(retryAttempt);
+    expect(global.fetch).toHaveBeenCalledTimes(2);
   });
 
   it('should handle cancel properly', async () => {
@@ -784,5 +812,35 @@ describe('setFetch', () => {
     }));
 
     memoSpy.mockRestore();
+  });
+
+  it('should differentiate native Headers instances in get.memo', async () => {
+    (global.fetch as jest.Mock).mockImplementation((_url: string, init?: RequestInit) => {
+      const headers = new Headers(init?.headers);
+      const lang = headers.get('accept-language') ?? 'unknown';
+
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        statusText: 'OK',
+        headers: {
+          get: (name: string) => (name === 'content-type' ? 'text/plain' : null)
+        },
+        body: new ReadableStream({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode(`lang:${lang}`));
+            controller.close();
+          }
+        })
+      });
+    });
+
+    const { get } = setFetch();
+    const enResult = await get.memo('https://patternfly.org/i18n', { headers: new Headers({ 'Accept-Language': 'en' }) });
+    const frResult = await get.memo('https://patternfly.org/i18n', { headers: new Headers({ 'Accept-Language': 'fr' }) });
+
+    expect(enResult.data).toBe('lang:en');
+    expect(frResult.data).toBe('lang:fr');
+    expect(global.fetch).toHaveBeenCalledTimes(2);
   });
 });
