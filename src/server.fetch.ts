@@ -3,9 +3,9 @@ import { type ReadableStream } from 'node:stream/web';
 import { getOptions } from './options.context';
 import { formatUnknownError, log } from './logger';
 import { sanitizeMessage } from './logger.helpers';
-import { memo, type MemoOptions, type MemoReturn } from './server.caching';
+import { memo } from './server.caching';
 import { assertInputUrlWhiteListed } from './server.assertions';
-import { isPlainObject, isUrl } from './server.helpers';
+import { isUrl } from './server.helpers';
 import { type WhitelistUrl } from './options.defaults';
 
 /**
@@ -89,17 +89,6 @@ interface FetchResponse {
 }
 
 /**
- * Settings for the fetch operation instance.
- *
- * @interface SetFetchSettings
- *
- * @property {MemoOptions} [memoOptions] - Options for memoization of fetch requests.
- */
-interface SetFetchSettings {
-  memoOptions?: MemoOptions<[url: string, settings?: RequestInit], Promise<FetchResponse>>;
-}
-
-/**
  * Set a fetch request.
  *
  * @interface SetFetchInstance
@@ -109,9 +98,7 @@ interface SetFetchSettings {
  * @property status - Function to get the status of the fetch request.
  */
 interface SetFetchInstance {
-  get: ((url: string, settings?: RequestInit) => Promise<FetchResponse>) & {
-    memo: MemoReturn<[url: string, settings?: RequestInit], Promise<FetchResponse>>;
-  };
+  get: (url: string, settings?: RequestInit) => Promise<FetchResponse>;
   // post: (url: string, data: unknown) => Promise<FetchResponse>;
   cancel: () => void;
   status: (callback?: (state: FetchState) => void) => FetchState | (() => void);
@@ -477,15 +464,14 @@ const preflight = async (
  * This policy keeps tests deterministic and prevents accidental calls to external networks during
  * testing.
  *
- * @param {SetFetchSettings} [settings] - Settings for the fetch operation instance.
  * @param {GlobalOptions} [options] - Configuration options for the fetch operation.
  * @returns {SetFetchInstance} Fetch operations:
  *   - `get`: GET request callback to the specified URL.
  *   - `cancel`: Cancel callback for the fetch operation.
  *   - `status`: Callback for returning state or registering a state listener.
  */
-const setFetch = ({ memoOptions }: SetFetchSettings = {}, options = getOptions()): SetFetchInstance => {
-  const { mode, modeOptions, resourceMemoOptions, whitelist, xhrFetch } = options;
+const setFetch = (options = getOptions()): SetFetchInstance => {
+  const { mode, modeOptions, whitelist, xhrFetch } = options;
   const fixtureUrl = mode === 'test' ? modeOptions?.test?.baseUrl : undefined;
 
   const state: FetchState = { phase: 'idle', progress: 0, bytesReceived: 0 };
@@ -679,35 +665,20 @@ const setFetch = ({ memoOptions }: SetFetchSettings = {}, options = getOptions()
     }
   };
 
-  const getFetch = (url: string, settings: RequestInit = {}) => {
-    const updatedSettings = { method: 'GET', ...(settings || {}) };
-
-    // Controller is defined for the entire process, then undefined.
-    if (controller) {
-      return Promise.reject(new FetchError({
-        message: 'Fetch already in progress. Create a new setFetch.',
-        sanitize: xhrFetch.sanitizeMessages
-      }));
-    }
-
-    return executeFetch(url, updatedSettings);
-  };
-
-  let fetchMemoOptions: MemoOptions<[url: string, settings?: RequestInit], Promise<FetchResponse>> | undefined = resourceMemoOptions.fetchUrl;
-
-  if (isPlainObject(memoOptions)) {
-    fetchMemoOptions = memoOptions;
-  }
-
-  // Keep `async` but avoid a redundant return `await` to prevent extra microtask
-  // on settlement.
-  getFetch.memo = memo(
-    async (url: string, settings?: RequestInit) => getFetch(url, settings),
-    fetchMemoOptions
-  );
-
   return {
-    get: getFetch,
+    get: (url: string, settings: RequestInit = {}) => {
+      const updatedSettings = { method: 'GET', ...(settings || {}) };
+
+      // Controller is defined for the entire process, then undefined.
+      if (controller) {
+        return Promise.reject(new FetchError({
+          message: 'Fetch already in progress. Create a new setFetch.',
+          sanitize: xhrFetch.sanitizeMessages
+        }));
+      }
+
+      return executeFetch(url, updatedSettings);
+    },
     cancel: () => {
       if (state.phase !== 'loading') {
         return;
@@ -748,6 +719,5 @@ export {
   type DecodedStreamResult,
   type FetchState,
   type FetchResponse,
-  type SetFetchInstance,
-  type SetFetchSettings
+  type SetFetchInstance
 };
