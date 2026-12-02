@@ -36,6 +36,9 @@ const fetchGet = async (
 
 /**
  * Memoized generic GET request.
+ *
+ * @note Calling `setFetchMemo` at module load works because `index.ts` calls `setOptions()`
+ * before dynamically importing `./server`, ensuring `getOptions()` already has runtime options.
  */
 fetchGet.memo = setFetchMemo('fetch_get', fetchGet);
 
