@@ -7,8 +7,8 @@ import { memo, type MemoReturn } from './server.caching';
 import { assertInputUrlWhiteListed } from './server.assertions';
 import { isUrl } from './server.helpers';
 import { type WhitelistUrl } from './options.defaults';
-import { memoSettledAdapter } from './server.cachingAdapter';
-import { createDb } from './server.db';
+// import { memoSettledAdapter } from './server.cachingAdapter';
+// import { createDb } from './server.db';
 import { type GlobalOptions } from './options';
 
 /**
@@ -720,8 +720,9 @@ const setFetchMemo = <T>(
   fn: (url: string, settings?: RequestInit, options?: GlobalOptions) => Promise<T>,
   options = getOptions()
 ): MemoReturn<[url: string, settings?: RequestInit, options?: GlobalOptions], Promise<T>> => {
-  const { resourceMemoOptions, cacheDb } = options;
+  const { resourceMemoOptions } = options;
 
+  /*
   if (cacheDb.enabled) {
     return memo(
       fn,
@@ -738,6 +739,7 @@ const setFetchMemo = <T>(
       }
     );
   }
+  */
 
   return memo(fn, resourceMemoOptions.fetchUrl);
 };
