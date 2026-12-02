@@ -7,7 +7,7 @@ import { DEFAULT_OPTIONS } from './options.defaults';
 import { memo } from './server.caching';
 import { normalizeString } from './server.search';
 import { isUrl, isPath, createError } from './server.helpers';
-import { fetchGetText } from './server.fetchGet';
+import { fetchGet } from './server.fetchGet';
 import { delay } from './server.task';
 import { log, formatUnknownError } from './logger';
 import { sanitizeMessage } from './logger.helpers';
@@ -212,7 +212,9 @@ const mockPathOrUrlFunction = async (pathOrUrl: string, options = getOptions()) 
   }
 
   // In test mode, everything is treated as a fetchable resource to allow mocking
-  return fetchGetText.memo(updatedPathOrUrl);
+  const { text } = await fetchGet.memo(updatedPathOrUrl);
+
+  return text;
 };
 
 /**
@@ -238,7 +240,7 @@ const loadFileFetch = async (pathOrUrl: string, options = getOptions()) => {
     let content;
 
     if (isUrl(updatedPathOrUrl)) {
-      content = await fetchGetText.memo(updatedPathOrUrl);
+      ({ text: content } = await fetchGet.memo(updatedPathOrUrl));
     } else {
       content = await readLocalFileFunction.memo(updatedPathOrUrl);
     }
