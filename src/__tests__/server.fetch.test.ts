@@ -9,7 +9,8 @@ import {
   parsePayload,
   preflight,
   setFetch,
-  FetchError
+  FetchError,
+  setFetchMemo
 } from '../server.fetch';
 import { getOptions } from '../options.context';
 import * as serverCaching from '../server.caching';
@@ -225,13 +226,11 @@ describe('setFetch', () => {
     jest.restoreAllMocks();
   });
 
-  it('should expose get, cancel, and status functions with get.memo', () => {
+  it('should expose get, cancel, and status functions', () => {
     const res = setFetch();
 
     expect(res).toHaveProperty('get');
     expect(typeof res.get).toBe('function');
-    expect(res.get).toHaveProperty('memo');
-    expect(typeof res.get.memo).toBe('function');
     expect(res).toHaveProperty('cancel');
     expect(typeof res.cancel).toBe('function');
     expect(res).toHaveProperty('status');
@@ -332,7 +331,7 @@ describe('setFetch', () => {
     });
 
     const options = getOptions();
-    const { get } = setFetch(undefined, {
+    const { get } = setFetch({
       ...options,
       xhrFetch: {
         ...options.xhrFetch,
@@ -441,7 +440,7 @@ describe('setFetch', () => {
       xhrFetch: { allowBinary: false, maxSizeBytes: 500, timeoutMs: 1000, preflightHead: false }
     };
 
-    const { get, status } = setFetch(undefined, options as any);
+    const { get, status } = setFetch(options as any);
 
     await expect(get('https://patternfly.org')).rejects.toThrow('File blocked: exceeds 500 bytes.');
 
@@ -471,7 +470,7 @@ describe('setFetch', () => {
         urls: ['https://allowed.patternfly.org']
       }
     };
-    const { get } = setFetch(undefined, options as any);
+    const { get } = setFetch(options as any);
 
     await expect(get('https://blocked.patternfly.org/path?private_token=abc123')).rejects.toMatchObject({
       message: expect.stringContaining('private_token=%5BREDACTED%5D')
@@ -500,7 +499,7 @@ describe('setFetch', () => {
     };
 
     (global.fetch as jest.Mock).mockResolvedValue(mockResponse);
-    const { get } = setFetch(undefined, options as any);
+    const { get } = setFetch(options as any);
 
     // Leverage an allowlist url to check post-redirect
     await expect(get('https://www.patternfly.org/start')).rejects.toMatchObject({
@@ -616,7 +615,7 @@ describe('setFetch', () => {
       xhrFetch: { allowBinary: false, maxSizeBytes: 0, timeoutMs: 100, preflightHead: false }
     };
 
-    const { get, status } = setFetch(undefined, options as any);
+    const { get, status } = setFetch(options as any);
     const promise = get('https://patternfly.org');
 
     jest.advanceTimersByTime(150);
@@ -636,7 +635,7 @@ describe('setFetch', () => {
       modeOptions: {}
     };
 
-    const { get, status } = setFetch(undefined, options as any);
+    const { get, status } = setFetch(options as any);
 
     await expect(get('https://patternfly.org')).rejects.toThrow(FetchError);
 
@@ -660,7 +659,7 @@ describe('setFetch', () => {
         sanitizeMessages: false
       }
     };
-    const { get } = setFetch(undefined, fetchOptions as any);
+    const { get } = setFetch(fetchOptions as any);
 
     await expect(get(url)).rejects.toThrow(FetchError);
     expect(warnSpy).toHaveBeenCalledWith(
@@ -701,7 +700,7 @@ describe('setFetch', () => {
       }
     };
 
-    const { get, status } = setFetch(undefined, options as any);
+    const { get, status } = setFetch(options as any);
 
     const result = await get('http://localhost:1234/data.json');
 
@@ -744,93 +743,71 @@ describe('setFetch', () => {
           sanitizeMessages
         }
       };
-    const { get } = setFetch(undefined, fetchOptions);
+    const { get } = setFetch(fetchOptions);
 
     await expect(get('https://patternfly.org/data')).rejects.toMatchObject({
       message: expect.stringContaining(expectedMessage)
     });
   });
+});
 
-  it('should wire get.memo with options.resourceMemoOptions.fetchUrl and forward arguments to get', async () => {
+describe('setFetchMemo', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('should memoize a fetch function with default options and forward args', async () => {
     const memoSpy = jest.spyOn(serverCaching, 'memo');
     const options = getOptions();
+    const mockFetchFn = jest.fn(async (url: string, settings?: RequestInit) => ({
+      url,
+      headers: settings?.headers
+    }));
 
-    (global.fetch as jest.Mock).mockResolvedValue({
-      ok: true,
-      status: 200,
-      statusText: 'OK',
-      headers: {
-        get: (name: string) => (name === 'content-type' ? 'text/plain' : null)
-      },
-      body: new ReadableStream({
-        start(controller) {
-          controller.enqueue(new TextEncoder().encode('hello memo'));
-          controller.close();
-        }
-      })
-    });
-
-    const { get } = setFetch(undefined, options);
+    const memoized = setFetchMemo('fetch_get', mockFetchFn, options);
 
     expect(memoSpy).toHaveBeenCalledWith(
-      expect.any(Function),
+      mockFetchFn,
       options.resourceMemoOptions.fetchUrl
     );
 
-    const resultA = await get.memo('https://patternfly.org/memo.txt', {
+    const resultA = await memoized('https://patternfly.org/memo.txt', {
+      headers: { 'X-Custom': '1' }
+    });
+    const resultB = await memoized('https://patternfly.org/memo.txt', {
       headers: { 'X-Custom': '1' }
     });
 
-    const resultB = await get.memo('https://patternfly.org/memo.txt', {
-      headers: { 'X-Custom': '1' }
-    });
-
-    expect(global.fetch).toHaveBeenCalledWith(
+    expect(mockFetchFn).toHaveBeenCalledTimes(1);
+    expect(mockFetchFn).toHaveBeenCalledWith(
       'https://patternfly.org/memo.txt',
-      expect.objectContaining({
-        method: 'GET',
-        headers: { 'X-Custom': '1' }
-      })
+      { headers: { 'X-Custom': '1' } }
     );
-
-    expect(memoSpy).toHaveBeenCalledTimes(1);
     expect(resultA).toBe(resultB);
-    expect(resultA).toEqual(expect.objectContaining({
-      type: 'text',
-      status: 200,
-      data: 'hello memo'
-    }));
-
-    memoSpy.mockRestore();
   });
 
-  it('should differentiate native Headers instances in get.memo', async () => {
-    (global.fetch as jest.Mock).mockImplementation((_url: string, init?: RequestInit) => {
+  it('should minimally differentiate native Headers instances in the memoized response', async () => {
+    const mockFetchFn = jest.fn(async (_url: string, init?: RequestInit) => {
       const headers = new Headers(init?.headers);
-      const lang = headers.get('accept-language') ?? 'unknown';
 
-      return Promise.resolve({
-        ok: true,
-        status: 200,
-        statusText: 'OK',
-        headers: {
-          get: (name: string) => (name === 'content-type' ? 'text/plain' : null)
-        },
-        body: new ReadableStream({
-          start(controller) {
-            controller.enqueue(new TextEncoder().encode(`lang:${lang}`));
-            controller.close();
-          }
-        })
-      });
+      return `lang:${headers.get('accept-language') ?? 'unknown'}`;
     });
 
-    const { get } = setFetch();
-    const enResult = await get.memo('https://patternfly.org/i18n', { headers: new Headers({ 'Accept-Language': 'en' }) });
-    const frResult = await get.memo('https://patternfly.org/i18n', { headers: new Headers({ 'Accept-Language': 'fr' }) });
+    const memoized = setFetchMemo('fetch_get', mockFetchFn);
 
-    expect(enResult.data).toBe('lang:en');
-    expect(frResult.data).toBe('lang:fr');
-    expect(global.fetch).toHaveBeenCalledTimes(2);
+    const enResult = await memoized('https://patternfly.org/i18n', {
+      headers: new Headers({ 'Accept-Language': 'en' })
+    });
+    const frResult = await memoized('https://patternfly.org/i18n', {
+      headers: new Headers({ 'Accept-Language': 'fr' })
+    });
+
+    expect(enResult).toBe('lang:en');
+    expect(frResult).toBe('lang:fr');
+    expect(mockFetchFn).toHaveBeenCalledTimes(2);
   });
 });

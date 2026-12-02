@@ -711,12 +711,12 @@ const setFetch = (options = getOptions()): SetFetchInstance => {
 /**
  * Set a memoized version of a fetch function and route cacheDb activation.
  *
- * @param cacheNamespace - The namespace to use for cacheDb
+ * @param _cacheNamespace - Future namespace for cacheDb
  * @param fn - Fetch function to memoize.
  * @param options - Global options.
  */
 const setFetchMemo = <T>(
-  cacheNamespace: string,
+  _cacheNamespace: string,
   fn: (url: string, settings?: RequestInit, options?: GlobalOptions) => Promise<T>,
   options = getOptions()
 ): MemoReturn<[url: string, settings?: RequestInit, options?: GlobalOptions], Promise<T>> => {
