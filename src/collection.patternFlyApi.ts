@@ -7,7 +7,7 @@ import {
 import { formatUnknownError, log } from './logger';
 import { processDocsFunction } from './server.getResources';
 import { memo } from './server.caching';
-import { setFetch } from './server.fetch';
+import { fetchGet } from './server.fetchGet';
 import { deferTask } from './server.task';
 import { isPlainObject, joinUrl, timeoutFunction } from './server.helpers';
 import {
@@ -209,6 +209,10 @@ const MIN_API_QUALITY_THRESHOLD = 0.95;
 /**
  * Majority confirmation, is the API live and healthy?
  *
+ * @note This is a simple majority confirmation on purpose:
+ * - Timing has been chosen to help with initial collection loading
+ * - If a response fails to return in time it's skipped
+ *
  * @param options - Global options.
  * @returns `true` if 2 of 3 probes INCLUDING the last attempt confirms the API is live and healthy, otherwise `false`.
  */
@@ -223,8 +227,7 @@ const probeHealth = async (options = getOptions()): Promise<boolean> => {
     isLastSuccess = false;
 
     try {
-      const { get } = setFetch();
-      const response = await get(base, { method: 'HEAD' });
+      const response = await fetchGet(base, { method: 'HEAD' });
 
       if (response.status < 400) {
         successCount += 1;
