@@ -445,7 +445,7 @@ const preflight = async (
  *
  * @note
  * **Single-flight by design.** Each `setFetch()` call returns an isolated instance
- * with its own in-flight tracking (`active` is closure state, not module state).
+ * with its own in-flight tracking (`controller` is closure state, not module state).
  * A given instance will service **one active request at a time**:
  *   - Any second `get` while one is in-flight rejects with `FetchError`
  *     ("Fetch already in progress. Create a new setFetch.").
@@ -672,7 +672,7 @@ const setFetch = (options = getOptions()): SetFetchInstance => {
     get: (url: string, settings: RequestInit = {}) => {
       const updatedSettings = { method: 'GET', ...(settings || {}) };
 
-      // Controller is defined for the entire process, then undefined.
+      // Controller is defined for the lifetime of a request, then undefined.
       if (controller) {
         return Promise.reject(new FetchError({
           message: 'Fetch already in progress. Create a new setFetch.',

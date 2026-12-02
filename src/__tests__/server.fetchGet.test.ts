@@ -1,5 +1,7 @@
 import { ReadableStream } from 'node:stream/web';
 import { fetchGet } from '../server.fetchGet';
+import { FetchError } from '../server.fetch';
+import { getOptions } from '../options.context';
 
 describe('fetchGet', () => {
   beforeEach(() => {
@@ -57,6 +59,35 @@ describe('fetchGet', () => {
     await expect(fetchGet('https://patternfly.org/missing.md'))
       .rejects
       .toThrow('404 Not Found');
+  });
+
+  it('should throw a FetchError when response type is binary', async () => {
+    (global.fetch as jest.Mock).mockResolvedValue({
+      ok: true,
+      status: 200,
+      statusText: 'OK',
+      headers: {
+        get: (name: string) => (name === 'content-type' ? 'image/png' : null)
+      },
+      body: new ReadableStream({
+        start(controller) {
+          controller.enqueue(new Uint8Array([0x89, 0x50, 0x4e, 0x47]));
+          controller.close();
+        }
+      })
+    });
+
+    const options = getOptions();
+
+    await expect(
+      fetchGet('https://patternfly.org/image.png', undefined, {
+        ...options,
+        xhrFetch: {
+          ...options.xhrFetch,
+          allowBinary: true
+        }
+      })
+    ).rejects.toThrow(new FetchError({ message: 'Cannot return binary content (https://patternfly.org/image.png).' }));
   });
 
   it('should have memo property', () => {
