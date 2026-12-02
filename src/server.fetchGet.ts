@@ -1,7 +1,5 @@
-import { FetchError, type FetchResponse, setFetch } from './server.fetch';
-import { memo } from './server.caching';
+import { FetchError, type FetchResponse, setFetch, setFetchMemo } from './server.fetch';
 import { getOptions } from './options.context';
-import { DEFAULT_OPTIONS } from './options.defaults';
 
 /**
  * Generic GET request. Creates a fresh single-flight `setFetch` instance per call.
@@ -20,10 +18,7 @@ const fetchGet = async (
 /**
  * Memoized generic GET request.
  */
-fetchGet.memo = memo(
-  fetchGet,
-  DEFAULT_OPTIONS.resourceMemoOptions.fetchUrl
-);
+fetchGet.memo = setFetchMemo('fetch_get', fetchGet);
 
 /**
  * Fetch text content from a URL with a guard against binary responses.
@@ -53,10 +48,7 @@ const fetchGetText = async (
 /**
  * Memoized text GET request.
  */
-fetchGetText.memo = memo(
-  fetchGetText,
-  DEFAULT_OPTIONS.resourceMemoOptions.fetchUrl
-);
+fetchGetText.memo = setFetchMemo('fetch_get', fetchGetText);
 
 export {
   fetchGet,

@@ -3,10 +3,13 @@ import { type ReadableStream } from 'node:stream/web';
 import { getOptions } from './options.context';
 import { formatUnknownError, log } from './logger';
 import { sanitizeMessage } from './logger.helpers';
-import { memo } from './server.caching';
+import { memo, type MemoReturn } from './server.caching';
 import { assertInputUrlWhiteListed } from './server.assertions';
 import { isUrl } from './server.helpers';
 import { type WhitelistUrl } from './options.defaults';
+import { memoSettledAdapter } from './server.cachingAdapter';
+import { createDb } from './server.db';
+import { type GlobalOptions } from './options';
 
 /**
  * Decoded payload. Can either be textual or binary data.
@@ -705,6 +708,40 @@ const setFetch = (options = getOptions()): SetFetchInstance => {
   };
 };
 
+/**
+ * Set a memoized version of a fetch function and route cacheDb activation.
+ *
+ * @param cacheNamespace - The namespace to use for cacheDb
+ * @param fn - Fetch function to memoize.
+ * @param options - Global options.
+ */
+const setFetchMemo = <T>(
+  cacheNamespace: string,
+  fn: (url: string, settings?: RequestInit, options?: GlobalOptions) => Promise<T>,
+  options = getOptions()
+): MemoReturn<[url: string, settings?: RequestInit, options?: GlobalOptions], Promise<T>> => {
+  const { resourceMemoOptions, cacheDb } = options;
+
+  if (cacheDb.enabled) {
+    return memo(
+      fn,
+      {
+        cache: memoSettledAdapter<unknown, Promise<T>>(
+          createDb.memo(cacheDb.dbPath, options).memoStore(cacheNamespace, {
+            expire: resourceMemoOptions.fetchUrl?.persistExpire
+          }),
+          {
+            ...options.resourceMemoOptions.fetchUrl,
+            expire: resourceMemoOptions.fetchUrl?.persistExpire
+          }
+        )
+      }
+    );
+  }
+
+  return memo(fn, resourceMemoOptions.fetchUrl);
+};
+
 export {
   decodeStream,
   isBinaryMime,
@@ -714,6 +751,7 @@ export {
   parsePayload,
   preflight,
   setFetch,
+  setFetchMemo,
   FetchError,
   type DecodedPayload,
   type DecodedStreamResult,
