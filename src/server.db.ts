@@ -9,15 +9,6 @@ import { getOptions } from './options.context';
 import { type GlobalOptions } from './options';
 
 /**
- * Options for configuring the SQLite database connection.
- *
- * @property [busyTimeout] - Milliseconds to wait before throwing SQLITE_BUSY.
- */
-interface DbOptions {
-  busyTimeout?: number | undefined;
-}
-
-/**
  * SQLite database instance manager interface.
  */
 interface DbInstance {
@@ -150,7 +141,7 @@ const openDatabase = (resolvedPath: string, busyTimeout: number): DatabaseSync =
  */
 const createDb = (database: string = IN_MEMORY_DB, options: GlobalOptions = getOptions()): DbInstance => {
   const { busyTimeoutMs } = options.cacheDb;
-  const resolvedPath = resolveCacheDbPath(database);
+  const resolvedPath = resolveCacheDbPath(database, options);
   let db: DatabaseSync;
 
   try {
@@ -257,6 +248,5 @@ export {
   quarantineCorruptDb,
   resolveCacheDbPath,
   verifyDbIntegrity,
-  type DbInstance,
-  type DbOptions
+  type DbInstance
 };

@@ -227,6 +227,19 @@ describe('createDb file-backed persistence & self-healing', () => {
     dbInstance2.close();
   });
 
+  it('should forward custom options to resolveCacheDbPath when opening a directory path', () => {
+    const customOptions = {
+      ...DEFAULT_OPTIONS,
+      cacheDb: { ...DEFAULT_OPTIONS.cacheDb, dbDefaultFilename: 'custom-forwarded.db' }
+    } as any;
+    const dbInstance = createDb(`${testDir}/`, customOptions);
+
+    expect(dbInstance.db.isOpen).toBe(true);
+    expect(existsSync(join(testDir, 'custom-forwarded.db'))).toBe(true);
+
+    dbInstance.close();
+  });
+
   it('should quarantine corrupted file on startup and recreate fresh healthy database', () => {
     const dbFile = join(testDir, 'corrupted.db');
 
@@ -370,10 +383,10 @@ describe('createDb.memo', () => {
   });
 
   it('should return identical DbInstance for identical database path', () => {
-    const db1 = createDb.memo(':memory:');
-    const db2 = createDb.memo(':memory:');
+    const db = createDb.memo(':memory:');
+    const nextDb = createDb.memo(':memory:');
 
-    expect(db1).toBe(db2);
+    expect(db).toBe(nextDb);
   });
 
   it('should evict entries from memo cache when clear() is called without forcibly closing open connections', () => {
@@ -393,5 +406,27 @@ describe('createDb.memo', () => {
 
     db.close();
     nextDb.close();
+  });
+
+  it('should close evicted DbInstance via onCacheRollout when cacheLimit is exceeded', async () => {
+    jest.useFakeTimers();
+
+    const db = createDb.memo(':memory:');
+
+    expect(db.db.isOpen).toBe(true);
+
+    const nextDb = createDb.memo(':memory:', {
+      ...DEFAULT_OPTIONS,
+      cacheDb: { ...DEFAULT_OPTIONS.cacheDb, busyTimeoutMs: 1000 }
+    });
+
+    await jest.advanceTimersByTimeAsync(0);
+
+    expect(nextDb).not.toBe(db);
+    expect(db.db.isOpen).toBe(false);
+    expect(nextDb.db.isOpen).toBe(true);
+
+    nextDb.close();
+    jest.useRealTimers();
   });
 });
