@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, renameSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { log } from './logger';
+import { formatUnknownError, log } from './logger';
 import { createDbMemoStore, initMemoCacheTable, type DbMemoStoreOptions } from './server.dbMemoStore';
 import { memo, type MemoMapLike } from './server.caching';
 import { type MemoSettled } from './server.cachingAdapter';
@@ -23,6 +23,18 @@ interface DbInstance {
  * In-memory default db.
  */
 const IN_MEMORY_DB = ':memory:';
+
+/**
+ * Default error message substrings indicating SQLite file corruption or integrity failure.
+ */
+const CORRUPT_DB_PATTERNS = [
+  'not a database',
+  'malformed',
+  'disk image',
+  'quick_check failed',
+  'foreign_key_check failed',
+  'integrity violation'
+];
 
 /**
  * Resolve database path, create a parent directory, and appending a default filename if needed.
@@ -85,6 +97,27 @@ const verifyDbIntegrity = (db: DatabaseSync): void => {
 };
 
 /**
+ * Check if an error indicates database corruption or an integrity failure.
+ *
+ * @param error - Error to check.
+ * @param [options] - Options.
+ * @param [options.corruptPatterns] - List of case-insensitive corruption indicator substrings.
+ * @returns `true` if the error matches a corruption or integrity failure indicator.
+ */
+const isCorruptDbError = (
+  error: unknown,
+  { corruptPatterns = CORRUPT_DB_PATTERNS }: { corruptPatterns?: string[] } = {}
+): boolean => {
+  if (!error) {
+    return false;
+  }
+
+  const message = formatUnknownError(error, { sanitize: false }).toLowerCase();
+
+  return corruptPatterns.some(pattern => message.includes(pattern.toLowerCase()));
+};
+
+/**
  * Move corrupted database file aside to preserve evidence and allow clean reinitialization.
  *
  * @param filePath - Path to the corrupt database file.
@@ -120,14 +153,23 @@ const openDatabase = (resolvedPath: string, busyTimeout: number): DatabaseSync =
 
   log.debug(`Opening SQLite database (${resolvedPath})`);
 
-  db.exec(`
-    PRAGMA journal_mode = WAL;
-    PRAGMA synchronous = NORMAL;
-    PRAGMA foreign_keys = ON;
-    PRAGMA trusted_schema = OFF;
-    PRAGMA busy_timeout = ${busyTimeout};
-  `);
-  initMemoCacheTable(db);
+  try {
+    db.exec(`
+      PRAGMA journal_mode = WAL;
+      PRAGMA synchronous = NORMAL;
+      PRAGMA foreign_keys = ON;
+      PRAGMA trusted_schema = OFF;
+      PRAGMA busy_timeout = ${busyTimeout};
+    `);
+    initMemoCacheTable(db);
+    verifyDbIntegrity(db);
+  } catch (error) {
+    if (db.isOpen) {
+      db.close();
+    }
+
+    throw error;
+  }
 
   return db;
 };
@@ -146,12 +188,10 @@ const createDb = (database: string = IN_MEMORY_DB, options: GlobalOptions = getO
 
   try {
     db = openDatabase(resolvedPath, busyTimeoutMs);
-    verifyDbIntegrity(db);
   } catch (error) {
-    if (resolvedPath !== IN_MEMORY_DB && existsSync(resolvedPath)) {
+    if (resolvedPath !== IN_MEMORY_DB && existsSync(resolvedPath) && isCorruptDbError(error)) {
       quarantineCorruptDb(resolvedPath);
       db = openDatabase(resolvedPath, busyTimeoutMs);
-      verifyDbIntegrity(db);
     } else {
       throw error;
     }
@@ -168,11 +208,9 @@ const createDb = (database: string = IN_MEMORY_DB, options: GlobalOptions = getO
   };
 
   const checkpoint = (): void => {
-    if (db.isOpen) {
-      const activeDb = ensureDb();
-
+    if (db.isOpen && (resolvedPath === IN_MEMORY_DB || existsSync(resolvedPath))) {
       try {
-        activeDb.exec('PRAGMA wal_checkpoint(TRUNCATE);');
+        db.exec('PRAGMA wal_checkpoint(TRUNCATE);');
       } catch {
         // Ignore checkpoint errors during shutdown
       }
@@ -244,7 +282,9 @@ createDb.memo = memo(
 );
 
 export {
+  CORRUPT_DB_PATTERNS,
   createDb,
+  isCorruptDbError,
   quarantineCorruptDb,
   resolveCacheDbPath,
   verifyDbIntegrity,

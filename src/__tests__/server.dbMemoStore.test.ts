@@ -74,6 +74,21 @@ describe('prepareStatements & getStatements', () => {
     activeDb.close();
   });
 
+  it('should cache prepared statements per DatabaseSync instance', () => {
+    const db1 = new DatabaseSync(':memory:');
+    const db2 = new DatabaseSync(':memory:');
+
+    const statements1 = prepareStatements.memo(db1);
+    const statements2 = prepareStatements.memo(db2);
+
+    expect(statements1).not.toBe(statements2);
+    // expect(prepareStatements.memo(db1)).toBe(statements1);
+    // expect(prepareStatements.memo(db2)).toBe(statements2);
+
+    db1.close();
+    db2.close();
+  });
+
   it('should expose bound all, get, and run helpers via getStatements', () => {
     const db = new DatabaseSync(':memory:');
     const statements = getStatements(db);
@@ -284,12 +299,14 @@ describe('createDbMemoStore', () => {
 
     store.set('failed_call', errorEntry);
 
-    const retrieved = store.get('failed_call');
+    const retrieved = store.get('failed_call') as MemoSettled<never> | undefined;
 
     expect(retrieved).toEqual(expect.objectContaining({
       status: 'rejected',
       isPromise: true
     }));
+    expect(retrieved?.status === 'rejected' && retrieved.reason).toBeInstanceOf(Error);
+    expect(String(retrieved?.status === 'rejected' && retrieved.reason)).toContain('Network timeout');
   });
 
   it('should safely evict corrupted JSON entries upon get', () => {

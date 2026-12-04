@@ -4,7 +4,8 @@ import {
   type SQLOutputValue,
   type StatementResultingChanges
 } from 'node:sqlite';
-import { generateHash } from './server.helpers';
+import { formatUnknownError } from './logger';
+import { generateHash, isPlainObject } from './server.helpers';
 import { memo, type MemoMapLike } from './server.caching';
 import type { MemoSettled } from './server.cachingAdapter';
 
@@ -69,6 +70,25 @@ const MEMO_CACHE_SCHEMA_SQL = `
 const DEFAULT_PRUNE_INTERVAL_MS = 60 * 60 * 1000;
 
 /**
+ * Serialize a settled entry to JSON, converting Error instances via formatUnknownError.
+ *
+ * @param value - Value to serialize.
+ * @returns JSON string representation.
+ */
+const serializeSettled = (value: unknown): string =>
+  JSON.stringify(value, (_key, val) => (val instanceof Error ? { $error: formatUnknownError(val) } : val));
+
+/**
+ * Deserialize a settled entry from JSON, restoring encoded Error instances.
+ *
+ * @param raw - JSON string to deserialize.
+ * @returns Deserialized settled entry.
+ */
+const deserializeSettled = <V>(raw: string): MemoSettled<V> =>
+  JSON.parse(raw, (_key, val) =>
+    (isPlainObject(val) && typeof val.$error === 'string' ? new Error(val.$error) : val)) as MemoSettled<V>;
+
+/**
  * Initialize the memo_cache table schema within the given database instance.
  * Automatically executes a startup sweep to purge any entries that expired while the server was offline.
  *
@@ -90,7 +110,7 @@ const initMemoCacheTable = (db: DatabaseSync): void => {
  * @returns Object containing compiled StatementSync instances.
  */
 const prepareStatements = (db: DatabaseSync) => {
-  initMemoCacheTable(db);
+  db.exec(MEMO_CACHE_SCHEMA_SQL);
 
   return {
     stmtHas: db.prepare(`
@@ -238,7 +258,7 @@ const createDbMemoStore = <V = unknown>(
       stmtUpdateAccess.run(now, namespace, keyHash);
 
       try {
-        return JSON.parse(row.value) as MemoSettled<V>;
+        return deserializeSettled<V>(row.value);
       } catch {
         stmtDelete.run(namespace, keyHash);
 
@@ -254,7 +274,7 @@ const createDbMemoStore = <V = unknown>(
       const expiresAt = expire ? now + expire : null;
       const status = value?.status === 'rejected' ? 'rejected' : 'fulfilled';
       const isPromise = value?.isPromise ? 1 : 0;
-      const serialized = JSON.stringify(value);
+      const serialized = serializeSettled(value);
 
       stmtSet.run(namespace, keyHash, serialized, status, isPromise, now, expiresAt, now);
     },
@@ -299,7 +319,7 @@ const createDbMemoStore = <V = unknown>(
 
       for (const row of rows) {
         try {
-          list.push([row.key_hash, JSON.parse(row.value) as MemoSettled<V>]);
+          list.push([row.key_hash, deserializeSettled<V>(row.value)]);
         } catch {
           // Skip corrupted rows during iteration
         }
