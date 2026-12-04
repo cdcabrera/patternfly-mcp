@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   type DatabaseSync,
   type SQLInputValue,
@@ -81,7 +82,13 @@ const DEFAULT_PRUNE_INTERVAL_MS = 60 * 60 * 1000;
  * @returns JSON string representation.
  */
 const serializeSettled = (value: unknown): string =>
-  JSON.stringify(value, (_key, val) => (val instanceof Error ? { $error: formatUnknownError(val) } : val));
+  JSON.stringify(value, (_key, val) => {
+    if (val instanceof Error) {
+      return { $error: formatUnknownError(val) };
+    }
+
+    return val;
+  });
 
 /**
  * Deserialize a settled entry from JSON, restoring encoded Error instances.
@@ -90,10 +97,13 @@ const serializeSettled = (value: unknown): string =>
  * @returns Deserialized settled entry.
  */
 const deserializeSettled = <V>(raw: string): MemoSettled<V> =>
-  JSON.parse(raw, (_key, val) =>
-    (isPlainObject(val) && Object.keys(val).length === 1 && typeof val.$error === 'string' ? new Error(val.$error) : val)) as MemoSettled<V>;
+  JSON.parse(raw, (_key, val) => {
+    if (isPlainObject(val) && Object.keys(val).length === 1 && typeof val.$error === 'string') {
+      return new Error(val.$error);
+    }
 
-let dbSymbolSeed = 0;
+    return val;
+  }) as MemoSettled<V>;
 
 /**
  * Resolve and validate the active DatabaseSync instance from a direct handle, container, or getter.
@@ -125,8 +135,7 @@ const resolveDb = (db: ResolvableDb): DatabaseSync => {
   }
 
   if (symbols.length === 1) {
-    dbSymbolSeed += 1;
-    const instanceSymbol = Symbol(generateHash([resolveDb, dbSymbolSeed]));
+    const instanceSymbol = Symbol(generateHash([resolveDb, randomUUID()]));
 
     Object.defineProperty(resolved, instanceSymbol, {
       value: true,
