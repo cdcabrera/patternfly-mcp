@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, renameSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, renameSync, rmSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { formatUnknownError, log } from './logger';
@@ -200,10 +200,16 @@ const createDb = (database: string = IN_MEMORY_DB, options: GlobalOptions = getO
   const ensureDb = (): DatabaseSync => {
     if (resolvedPath !== IN_MEMORY_DB && db.isOpen && !existsSync(resolvedPath)) {
       log.warn(`SQLite database file missing on disk, recreating (${resolvedPath})`);
-      const nextDb = openDatabase(resolvedPath, busyTimeoutMs);
 
-      db.close();
-      db = nextDb;
+      try {
+        const nextDb = openDatabase(resolvedPath, busyTimeoutMs);
+
+        db.close();
+        db = nextDb;
+      } catch (error) {
+        rmSync(resolvedPath, { force: true });
+        throw error;
+      }
     }
 
     return db;

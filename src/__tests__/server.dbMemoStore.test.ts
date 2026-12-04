@@ -344,6 +344,15 @@ describeSkip(envNodeVersion >= 24)('createDbMemoStore', () => {
     expect(String(retrieved?.status === 'rejected' && retrieved.reason)).toContain('Network timeout');
   });
 
+  it('should preserve fulfilled objects that contain a $error string alongside other fields', () => {
+    const store = createDbMemoStore<{ $error: string; code: number }>(db, 'ns_json_payload');
+    const payload = { $error: 'not an Error instance', code: 200 };
+
+    store.set('json_key', { status: 'fulfilled', value: payload });
+
+    expect(store.get('json_key')).toEqual({ status: 'fulfilled', value: payload });
+  });
+
   it('should safely evict corrupted JSON entries upon get', () => {
     const store = createDbMemoStore<string>(db, 'ns_corrupt');
 

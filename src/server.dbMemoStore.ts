@@ -91,7 +91,7 @@ const serializeSettled = (value: unknown): string =>
  */
 const deserializeSettled = <V>(raw: string): MemoSettled<V> =>
   JSON.parse(raw, (_key, val) =>
-    (isPlainObject(val) && typeof val.$error === 'string' ? new Error(val.$error) : val)) as MemoSettled<V>;
+    (isPlainObject(val) && Object.keys(val).length === 1 && typeof val.$error === 'string' ? new Error(val.$error) : val)) as MemoSettled<V>;
 
 let dbSymbolSeed = 0;
 

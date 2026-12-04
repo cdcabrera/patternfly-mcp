@@ -360,15 +360,19 @@ describeSkip(envNodeVersion >= 24)('createDb file-backed persistence & self-heal
 
     expect(() => store.get('key1')).toThrow('database is locked');
     spy.mockRestore();
-    rmSync(dbFile, { force: true });
 
     // Subsequent operation should still self-heal and recreate the DB because old handle stayed open
     expect(store.get('key1')).toBeUndefined();
 
     store.set('key2', { status: 'fulfilled', value: 'recovered' });
     expect(store.get('key2')).toEqual({ status: 'fulfilled', value: 'recovered' });
-
     dbInstance.close();
+
+    // Verify the write persisted to disk on the newly recreated file
+    const reopenedDb = createDb(dbFile);
+
+    expect(reopenedDb.memoStore<string>('retry_ns').get('key2')).toEqual({ status: 'fulfilled', value: 'recovered' });
+    reopenedDb.close();
   });
 
   it('should not recreate the database file on disk when checkpoint or close is called on a deleted db', () => {
