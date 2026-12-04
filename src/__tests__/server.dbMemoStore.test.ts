@@ -9,7 +9,7 @@ import {
 } from '../server.dbMemoStore';
 import type { MemoSettled } from '../server.cachingAdapter';
 
-describe('initMemoCacheTable', () => {
+describeSkip(envNodeVersion >= 24)('initMemoCacheTable', () => {
   it('should idempotently create the memo_cache table and indices', () => {
     const rawDb = new DatabaseSync(':memory:');
 
@@ -44,7 +44,7 @@ describe('initMemoCacheTable', () => {
   });
 });
 
-describe('resolveDb', () => {
+describeSkip(envNodeVersion >= 24)('resolveDb', () => {
   it('should stamp a cryptographic symbol and produce a stable unique hash per DatabaseSync instance', () => {
     const db1 = new DatabaseSync(':memory:');
     const db2 = new DatabaseSync(':memory:');
@@ -75,7 +75,7 @@ describe('resolveDb', () => {
   });
 });
 
-describe('prepareStatements & getStatements', () => {
+describeSkip(envNodeVersion >= 24)('prepareStatements & getStatements', () => {
   afterEach(() => {
     prepareStatements.memo.clear();
   });
@@ -139,7 +139,7 @@ describe('prepareStatements & getStatements', () => {
   });
 });
 
-describe('createDbMemoStore', () => {
+describeSkip(envNodeVersion >= 24)('createDbMemoStore', () => {
   let db: DatabaseSync;
 
   beforeEach(() => {

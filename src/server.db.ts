@@ -155,14 +155,14 @@ const openDatabase = (resolvedPath: string, busyTimeout: number): DatabaseSync =
 
   try {
     db.exec(`
+      PRAGMA busy_timeout = ${busyTimeout};
       PRAGMA journal_mode = WAL;
       PRAGMA synchronous = NORMAL;
       PRAGMA foreign_keys = ON;
       PRAGMA trusted_schema = OFF;
-      PRAGMA busy_timeout = ${busyTimeout};
     `);
-    initMemoCacheTable(db);
     verifyDbIntegrity(db);
+    initMemoCacheTable(db);
   } catch (error) {
     if (db.isOpen) {
       db.close();
@@ -200,8 +200,10 @@ const createDb = (database: string = IN_MEMORY_DB, options: GlobalOptions = getO
   const ensureDb = (): DatabaseSync => {
     if (resolvedPath !== IN_MEMORY_DB && db.isOpen && !existsSync(resolvedPath)) {
       log.warn(`SQLite database file missing on disk, recreating (${resolvedPath})`);
+      const nextDb = openDatabase(resolvedPath, busyTimeoutMs);
+
       db.close();
-      db = openDatabase(resolvedPath, busyTimeoutMs);
+      db = nextDb;
     }
 
     return db;

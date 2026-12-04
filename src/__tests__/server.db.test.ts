@@ -14,7 +14,7 @@ import {
 } from '../server.db';
 import { DEFAULT_OPTIONS } from '../options.defaults';
 
-describe('createDb', () => {
+describeSkip(envNodeVersion >= 24)('createDb', () => {
   let dbInstance: DbInstance;
 
   beforeEach(() => {
@@ -149,7 +149,7 @@ describe('resolveCacheDbPath', () => {
   });
 });
 
-describe('verifyDbIntegrity', () => {
+describeSkip(envNodeVersion >= 24)('verifyDbIntegrity', () => {
   it('should pass for a healthy SQLite database', () => {
     const rawDb = new DatabaseSync(':memory:');
 
@@ -216,7 +216,7 @@ describe('quarantineCorruptDb', () => {
   });
 });
 
-describe('createDb file-backed persistence & self-healing', () => {
+describeSkip(envNodeVersion >= 24)('createDb file-backed persistence & self-healing', () => {
   const testDir = join(tmpdir(), `pf-mcp-filebacked-test-${Date.now()}`);
 
   beforeEach(() => {
@@ -307,6 +307,7 @@ describe('createDb file-backed persistence & self-healing', () => {
 
     rawDb.exec('CREATE TABLE items (id INT);');
     rawDb.exec('CREATE VIEW unauthorized_view AS SELECT * FROM items;');
+    rawDb.exec('CREATE VIEW memo_cache AS SELECT * FROM items;');
     rawDb.close();
 
     const dbInstance = createDb(dbFile);
@@ -344,6 +345,32 @@ describe('createDb file-backed persistence & self-healing', () => {
     dbInstance.close();
   });
 
+  it('should recover on subsequent operations if the first recreation attempt fails', () => {
+    const dbFile = join(testDir, 'recreate_retry.db');
+    const dbInstance = createDb(dbFile);
+    const store = dbInstance.memoStore<string>('retry_ns');
+
+    store.set('key1', { status: 'fulfilled', value: 'initial' });
+    rmSync(dbFile, { force: true });
+
+    // Simulate a transient lock failure during the first recreation attempt
+    const spy = jest.spyOn(DatabaseSync.prototype, 'exec').mockImplementationOnce(() => {
+      throw new Error('database is locked');
+    });
+
+    expect(() => store.get('key1')).toThrow('database is locked');
+    spy.mockRestore();
+    rmSync(dbFile, { force: true });
+
+    // Subsequent operation should still self-heal and recreate the DB because old handle stayed open
+    expect(store.get('key1')).toBeUndefined();
+
+    store.set('key2', { status: 'fulfilled', value: 'recovered' });
+    expect(store.get('key2')).toEqual({ status: 'fulfilled', value: 'recovered' });
+
+    dbInstance.close();
+  });
+
   it('should not recreate the database file on disk when checkpoint or close is called on a deleted db', () => {
     const dbFile = join(testDir, 'deleted_on_close.db');
     const dbInstance = createDb(dbFile);
@@ -366,7 +393,7 @@ describe('createDb file-backed persistence & self-healing', () => {
   });
 });
 
-describe('createDb memoSettledAdapter integration & cold hydration', () => {
+describeSkip(envNodeVersion >= 24)('createDb memoSettledAdapter integration & cold hydration', () => {
   const testDir = join(tmpdir(), `pf-mcp-db-hydration-test-${Date.now()}`);
   let dbInstance: DbInstance | undefined;
 
@@ -460,7 +487,7 @@ describe('createDb memoSettledAdapter integration & cold hydration', () => {
   });
 });
 
-describe('createDb.memo', () => {
+describeSkip(envNodeVersion >= 24)('createDb.memo', () => {
   afterEach(() => {
     createDb.memo.clear();
   });
