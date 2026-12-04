@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { DatabaseSync } from 'node:sqlite';
@@ -6,6 +6,7 @@ import { memo } from '../server.caching';
 import { memoSettledAdapter } from '../server.cachingAdapter';
 import {
   createDb,
+  isCorruptDbError,
   quarantineCorruptDb,
   resolveCacheDbPath,
   verifyDbIntegrity,
@@ -170,6 +171,24 @@ describe('verifyDbIntegrity', () => {
   });
 });
 
+describe('isCorruptDbError', () => {
+  it('should return true for corruption and integrity verification errors', () => {
+    expect(isCorruptDbError(new Error('file is not a database'))).toBe(true);
+    expect(isCorruptDbError(new Error('database disk image is malformed'))).toBe(true);
+    expect(isCorruptDbError(new Error('Database quick_check failed: corrupted page'))).toBe(true);
+    expect(isCorruptDbError(new Error('Database foreign_key_check failed with 2 violation(s)'))).toBe(true);
+    expect(isCorruptDbError(new Error('Database integrity violation: unauthorized schema objects detected'))).toBe(true);
+    expect(isCorruptDbError(new Error('custom corruption message'), { corruptPatterns: ['custom corruption'] })).toBe(true);
+  });
+
+  it('should return false for lock contention, permission errors, and falsy values', () => {
+    expect(isCorruptDbError(new Error('database is locked'))).toBe(false);
+    expect(isCorruptDbError(new Error('EACCES: permission denied'))).toBe(false);
+    expect(isCorruptDbError(null)).toBe(false);
+    expect(isCorruptDbError(undefined)).toBe(false);
+  });
+});
+
 describe('quarantineCorruptDb', () => {
   const testDir = join(tmpdir(), `pf-mcp-quarantine-test-${Date.now()}`);
 
@@ -259,6 +278,49 @@ describe('createDb file-backed persistence & self-healing', () => {
     dbInstance.close();
   });
 
+  it('should rethrow transient lock error without quarantining a healthy database', () => {
+    const dbFile = join(testDir, 'locked.db');
+    const dbInstance1 = createDb(dbFile);
+
+    dbInstance1.memoStore('test').set('k', { status: 'fulfilled', value: 'v' });
+    dbInstance1.close();
+
+    const spy = jest.spyOn(DatabaseSync.prototype, 'exec').mockImplementationOnce(() => {
+      throw new Error('database is locked');
+    });
+
+    expect(() => createDb(dbFile)).toThrow('database is locked');
+    spy.mockRestore();
+
+    expect(existsSync(dbFile)).toBe(true);
+    expect(readdirSync(testDir).filter(fileName => fileName.includes('.corrupt.')).length).toBe(0);
+
+    const dbInstance2 = createDb(dbFile);
+
+    expect(dbInstance2.memoStore('test').get('k')).toEqual({ status: 'fulfilled', value: 'v' });
+    dbInstance2.close();
+  });
+
+  it('should close open db handle, quarantine database, and recover when integrity check fails', () => {
+    const dbFile = join(testDir, 'schema_corrupt.db');
+    const rawDb = new DatabaseSync(dbFile);
+
+    rawDb.exec('CREATE TABLE items (id INT);');
+    rawDb.exec('CREATE VIEW unauthorized_view AS SELECT * FROM items;');
+    rawDb.close();
+
+    const dbInstance = createDb(dbFile);
+
+    expect(dbInstance).toBeDefined();
+    expect(dbInstance.db.isOpen).toBe(true);
+
+    const quarantineFiles = readdirSync(testDir).filter(fileName => fileName.includes('schema_corrupt.db.corrupt.'));
+
+    expect(quarantineFiles.length).toBe(1);
+
+    dbInstance.close();
+  });
+
   it('should recreate the database file and re-prepare statements if deleted while open', () => {
     const dbFile = join(testDir, 'nested', 'recreate.db');
     const dbInstance = createDb(dbFile);
@@ -280,6 +342,27 @@ describe('createDb file-backed persistence & self-healing', () => {
     expect(dbInstance.pruneExpired()).toBe(0);
 
     dbInstance.close();
+  });
+
+  it('should not recreate the database file on disk when checkpoint or close is called on a deleted db', () => {
+    const dbFile = join(testDir, 'deleted_on_close.db');
+    const dbInstance = createDb(dbFile);
+    const store = dbInstance.memoStore<string>('del_ns');
+
+    store.set('key', { status: 'fulfilled', value: 'val' });
+    expect(existsSync(dbFile)).toBe(true);
+
+    // Delete DB file while connection is active
+    rmSync(dbFile, { force: true });
+    expect(existsSync(dbFile)).toBe(false);
+
+    // Calling checkpoint explicitly should not recreate the file
+    dbInstance.checkpoint();
+    expect(existsSync(dbFile)).toBe(false);
+
+    // Calling close should not recreate the file
+    dbInstance.close();
+    expect(existsSync(dbFile)).toBe(false);
   });
 });
 
