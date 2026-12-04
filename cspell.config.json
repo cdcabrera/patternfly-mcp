@@ -13,6 +13,7 @@
     "libpod",
     "llms",
     "localappdata",
+    "memoizer",
     "midrun",
     "modelcontextprotocol",
     "nosniff",

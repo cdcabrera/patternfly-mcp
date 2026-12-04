@@ -1,9 +1,11 @@
 import { DatabaseSync } from 'node:sqlite';
+import { generateHash } from '../server.helpers';
 import {
   createDbMemoStore,
   getStatements,
   initMemoCacheTable,
-  prepareStatements
+  prepareStatements,
+  resolveDb
 } from '../server.dbMemoStore';
 import type { MemoSettled } from '../server.cachingAdapter';
 
@@ -42,6 +44,37 @@ describe('initMemoCacheTable', () => {
   });
 });
 
+describe('resolveDb', () => {
+  it('should stamp a cryptographic symbol and produce a stable unique hash per DatabaseSync instance', () => {
+    const db1 = new DatabaseSync(':memory:');
+    const db2 = new DatabaseSync(':memory:');
+
+    const resolved1First = resolveDb(db1);
+    const resolved1Second = resolveDb(() => db1);
+    const resolved1Container = resolveDb({ db: db1 });
+    const resolved2 = resolveDb(db2);
+
+    expect(resolved1First).toBe(db1);
+    expect(resolved1Second).toBe(db1);
+    expect(resolved1Container).toBe(db1);
+    expect(Object.getOwnPropertySymbols(db1)).toHaveLength(2);
+    expect(generateHash(resolved1First)).toBe(generateHash(resolved1Second));
+    expect(generateHash(resolved1First)).not.toBe(generateHash(resolved2));
+
+    db1.close();
+    db2.close();
+  });
+
+  it('should throw when a resolver function throws or returns an invalid instance', () => {
+    expect(() =>
+      resolveDb(() => {
+        throw new Error('disk failure');
+      })).toThrow('Failed to resolve DatabaseSync instance: Error: disk failure');
+
+    expect(() => resolveDb({} as unknown as DatabaseSync)).toThrow('Invalid DatabaseSync instance');
+  });
+});
+
 describe('prepareStatements & getStatements', () => {
   afterEach(() => {
     prepareStatements.memo.clear();
@@ -74,16 +107,18 @@ describe('prepareStatements & getStatements', () => {
     activeDb.close();
   });
 
-  it('should cache prepared statements per DatabaseSync instance', () => {
+  it('should evict previous statements when a new DatabaseSync instance is passed', () => {
     const db1 = new DatabaseSync(':memory:');
     const db2 = new DatabaseSync(':memory:');
 
     const statements1 = prepareStatements.memo(db1);
+
+    expect(prepareStatements.memo(db1)).toBe(statements1);
+
     const statements2 = prepareStatements.memo(db2);
 
     expect(statements1).not.toBe(statements2);
-    // expect(prepareStatements.memo(db1)).toBe(statements1);
-    // expect(prepareStatements.memo(db2)).toBe(statements2);
+    expect(prepareStatements.memo(db2)).toBe(statements2);
 
     db1.close();
     db2.close();

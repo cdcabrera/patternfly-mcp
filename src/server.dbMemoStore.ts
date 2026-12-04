@@ -45,6 +45,11 @@ interface BoundStatement {
 }
 
 /**
+ * Supported database input types that resolve to an active DatabaseSync instance.
+ */
+type ResolvableDb = DatabaseSync | { readonly db: DatabaseSync } | (() => DatabaseSync);
+
+/**
  * DDL statement for creating the memo_cache table and its indexes.
  */
 const MEMO_CACHE_SCHEMA_SQL = `
@@ -88,6 +93,51 @@ const deserializeSettled = <V>(raw: string): MemoSettled<V> =>
   JSON.parse(raw, (_key, val) =>
     (isPlainObject(val) && typeof val.$error === 'string' ? new Error(val.$error) : val)) as MemoSettled<V>;
 
+let dbSymbolSeed = 0;
+
+/**
+ * Resolve and validate the active DatabaseSync instance from a direct handle, container, or getter.
+ * Stamps a unique cryptographic symbol onto each new DatabaseSync instance for deterministic hash tracking.
+ *
+ * @param db - DatabaseSync instance, container with a `db` getter, or resolver function.
+ * @returns Active DatabaseSync instance.
+ */
+const resolveDb = (db: ResolvableDb): DatabaseSync => {
+  let resolved: unknown = db;
+
+  if (typeof db === 'function') {
+    try {
+      resolved = db();
+    } catch (error) {
+      throw new Error(`Failed to resolve DatabaseSync instance: ${formatUnknownError(error)}`);
+    }
+  } else if (isPlainObject(db) && 'db' in db) {
+    resolved = db.db;
+  }
+
+  const symbols =
+    typeof resolved === 'object' && resolved !== null
+      ? Object.getOwnPropertySymbols(resolved)
+      : [];
+
+  if (!symbols.some(sym => String(sym) === 'Symbol(sqlite-type)')) {
+    throw new TypeError('Invalid DatabaseSync instance');
+  }
+
+  if (symbols.length === 1) {
+    dbSymbolSeed += 1;
+    const instanceSymbol = Symbol(generateHash([resolveDb, dbSymbolSeed]));
+
+    Object.defineProperty(resolved, instanceSymbol, {
+      value: true,
+      enumerable: false,
+      configurable: false
+    });
+  }
+
+  return resolved as DatabaseSync;
+};
+
 /**
  * Initialize the memo_cache table schema within the given database instance.
  * Automatically executes a startup sweep to purge any entries that expired while the server was offline.
@@ -106,29 +156,31 @@ const initMemoCacheTable = (db: DatabaseSync): void => {
 /**
  * Compile prepared statements for the memo_cache table on a given DatabaseSync instance.
  *
- * @param db - The SQLite DatabaseSync instance.
+ * @param db - The SQLite DatabaseSync instance or resolvable container.
  * @returns Object containing compiled StatementSync instances.
  */
-const prepareStatements = (db: DatabaseSync) => {
-  db.exec(MEMO_CACHE_SCHEMA_SQL);
+const prepareStatements = (db: ResolvableDb) => {
+  const targetDb = resolveDb(db);
+
+  targetDb.exec(MEMO_CACHE_SCHEMA_SQL);
 
   return {
-    stmtHas: db.prepare(`
+    stmtHas: targetDb.prepare(`
       SELECT 1 FROM memo_cache
       WHERE namespace = ? AND key_hash = ? AND (expires_at IS NULL OR expires_at > ?)
       LIMIT 1;
     `),
-    stmtGet: db.prepare(`
+    stmtGet: targetDb.prepare(`
       SELECT value, expires_at FROM memo_cache
       WHERE namespace = ? AND key_hash = ? AND (expires_at IS NULL OR expires_at > ?)
       LIMIT 1;
     `),
-    stmtUpdateAccess: db.prepare(`
+    stmtUpdateAccess: targetDb.prepare(`
       UPDATE memo_cache
       SET access_count = access_count + 1, last_accessed_at = ?
       WHERE namespace = ? AND key_hash = ?;
     `),
-    stmtSet: db.prepare(`
+    stmtSet: targetDb.prepare(`
       INSERT INTO memo_cache (
         namespace, key_hash, value, status, is_promise, created_at, expires_at, access_count, last_accessed_at
       ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)
@@ -140,26 +192,26 @@ const prepareStatements = (db: DatabaseSync) => {
         access_count = memo_cache.access_count + 1,
         last_accessed_at = excluded.last_accessed_at;
     `),
-    stmtDelete: db.prepare(`
+    stmtDelete: targetDb.prepare(`
       DELETE FROM memo_cache WHERE namespace = ? AND key_hash = ?;
     `),
-    stmtClear: db.prepare(`
+    stmtClear: targetDb.prepare(`
       DELETE FROM memo_cache WHERE namespace = ?;
     `),
-    stmtPruneExpiredNamespace: db.prepare(`
+    stmtPruneExpiredNamespace: targetDb.prepare(`
       DELETE FROM memo_cache
       WHERE namespace = ? AND expires_at IS NOT NULL AND expires_at <= ?;
     `),
-    stmtSize: db.prepare(`
+    stmtSize: targetDb.prepare(`
       SELECT COUNT(*) as count FROM memo_cache
       WHERE namespace = ? AND (expires_at IS NULL OR expires_at > ?);
     `),
-    stmtKeys: db.prepare(`
+    stmtKeys: targetDb.prepare(`
       SELECT key_hash FROM memo_cache
       WHERE namespace = ? AND (expires_at IS NULL OR expires_at > ?)
       ORDER BY created_at ASC;
     `),
-    stmtEntries: db.prepare(`
+    stmtEntries: targetDb.prepare(`
       SELECT key_hash, value FROM memo_cache
       WHERE namespace = ? AND (expires_at IS NULL OR expires_at > ?)
       ORDER BY created_at ASC;
@@ -169,25 +221,29 @@ const prepareStatements = (db: DatabaseSync) => {
 
 /**
  * Memoize statement compilation by DatabaseSync instance reference.
+ *
+ * @note Scoped specifically to `resolveDb`, which validates the `Symbol(sqlite-type)` brand,
+ *     stamps a cryptographic instance symbol, and hashes the active `DatabaseSync` instance (`cacheLimit: 1`).
+ *     **DO NOT** increase `cacheLimit` or interleave multiple concurrent `DatabaseSync` connections
+ *     against this memoizer.
  */
 prepareStatements.memo = memo(prepareStatements, {
-  keyHash: ([targetDb]) => targetDb
+  keyHash: ([targetDb]) => generateHash(resolveDb(targetDb))
 });
 
 /**
  * Resolve prepared statements bound to the active DatabaseSync instance.
  *
- * @param db - DatabaseSync instance or getter returning the active DatabaseSync instance.
+ * @param db - DatabaseSync instance, container, or getter returning the active DatabaseSync instance.
  * @returns Bound statement helpers matching the StatementSync execution surface.
  */
-const getStatements = (db: DatabaseSync | (() => DatabaseSync)) => {
-  const resolveDb = typeof db === 'function' ? db : () => db;
-  const initialStatements = prepareStatements.memo(resolveDb());
+const getStatements = (db: ResolvableDb) => {
+  const initialStatements = prepareStatements.memo(db);
 
   type StatementKey = keyof typeof initialStatements;
 
   const bindStatement = (key: StatementKey): BoundStatement => {
-    const getActive = () => prepareStatements.memo(resolveDb())[key];
+    const getActive = () => prepareStatements.memo(db)[key];
 
     return {
       all: (...params) => getActive().all(...params),
@@ -204,13 +260,13 @@ const getStatements = (db: DatabaseSync | (() => DatabaseSync)) => {
 /**
  * Create a namespace-partitioned MemoMapLike store backed by the memo_cache table.
  *
- * @param db - DatabaseSync instance or getter returning the active DatabaseSync instance.
+ * @param db - DatabaseSync instance, container, or getter returning the active DatabaseSync instance.
  * @param namespace - Partition namespace identifier.
  * @param [options] - Partition options such as expire.
  * @returns MemoMapLike store compatible with memoSettledAdapter.
  */
 const createDbMemoStore = <V = unknown>(
-  db: DatabaseSync | (() => DatabaseSync),
+  db: ResolvableDb,
   namespace: string,
   options: DbMemoStoreOptions = {}
 ): MemoMapLike<unknown, MemoSettled<V>> => {
@@ -336,6 +392,8 @@ export {
   initMemoCacheTable,
   MEMO_CACHE_SCHEMA_SQL,
   prepareStatements,
+  resolveDb,
   type DbMemoStoreOptions,
-  type MemoCacheRow
+  type MemoCacheRow,
+  type ResolvableDb
 };
