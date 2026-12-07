@@ -40,14 +40,13 @@ const fetchGet = async (
  * @param url - URL to fetch.
  * @param [settings] - Optional fetch RequestInit settings.
  * @param [options] - Configuration options.
- * @param [dbOptions] - Session-specific database options.
  */
 fetchGet.memo = (
   url: string,
   settings?: RequestInit,
-  options = getOptions(),
-  dbOptions = getDbOptions()
+  options = getOptions()
 ): Promise<FetchResponse & { text: string }> => {
+  const dbOptions = getDbOptions();
   const setFetchGet = setFetchMemo.memo('fetch_get', fetchGet, dbOptions, options);
 
   return setFetchGet(url, settings, options) as Promise<FetchResponse & { text: string }>;
