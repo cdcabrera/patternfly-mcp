@@ -330,6 +330,10 @@ interface StatsSession extends StatsOptions {
   channels: StatsChannels
 }
 
+interface DbSession extends CacheDbOptions {
+  sessionId: string;
+}
+
 /**
  * A string that must start with a valid protocol.
  */
@@ -675,6 +679,7 @@ export {
   MODE_LEVELS,
   PLUGIN_ISOLATION,
   type CacheDbOptions,
+  type DbSession,
   type DefaultOptions,
   type HttpOptions,
   type LoggingOptions,

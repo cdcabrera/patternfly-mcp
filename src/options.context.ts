@@ -13,7 +13,7 @@ import {
   MODE_LEVELS,
   PLUGIN_ISOLATION,
   type LoggingSession,
-  type StatsSession
+  type StatsSession, DbSession
 } from './options.defaults';
 import { mergeObjects, freezeObject, isPlainObject, hashCode } from './server.helpers';
 import { assertProtocol } from './options.assertions';
@@ -210,6 +210,22 @@ const getStatsOptions = (options = getSessionOptions()): StatsSession => {
 };
 
 /**
+ * Get db options from the current context.
+ *
+ * @param {AppSession} [options] - Session options to use in context.
+ * @returns {DbSession} Db options from context.
+ */
+const getDbOptions = (options = getSessionOptions()): DbSession => {
+  const { cacheDb: base } = getOptions();
+
+  return {
+    ...base,
+    sessionId: options.sessionId
+    // resourceMemoOptions
+  };
+};
+
+/**
  * Run a function with specific options context. Useful for testing or programmatic usage.
  *
  * @template TReturn
@@ -231,6 +247,7 @@ const runWithOptions = async <TReturn>(
 };
 
 export {
+  getDbOptions,
   getLoggerOptions,
   getOptions,
   getPublicSessionHash,

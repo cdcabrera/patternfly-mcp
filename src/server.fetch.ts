@@ -1,12 +1,12 @@
 import { Readable } from 'node:stream';
 import { type ReadableStream } from 'node:stream/web';
-import { getOptions } from './options.context';
+import { getDbOptions, getOptions } from './options.context';
 import { formatUnknownError, log } from './logger';
 import { sanitizeMessage } from './logger.helpers';
 import { memo, type MemoReturn } from './server.caching';
 import { assertInputUrlWhiteListed } from './server.assertions';
 import { isUrl } from './server.helpers';
-import { type WhitelistUrl } from './options.defaults';
+import { DEFAULT_OPTIONS, type WhitelistUrl } from './options.defaults';
 import { memoSettledAdapter } from './server.cachingAdapter';
 import { createDb } from './server.db';
 import { type GlobalOptions } from './options';
@@ -714,22 +714,25 @@ const setFetch = (options = getOptions()): SetFetchInstance => {
  * @param cacheNamespace - The namespace to use for cacheDb
  * @param fn - Fetch function to memoize.
  * @param options - Global options.
+ * @param dbOptions - Database options.
  */
 const setFetchMemo = <T>(
   cacheNamespace: string,
   fn: (url: string, settings?: RequestInit, options?: GlobalOptions) => Promise<T>,
-  options = getOptions()
+  options = getOptions(),
+  dbOptions = getDbOptions()
 ): MemoReturn<[url: string, settings?: RequestInit, options?: GlobalOptions], Promise<T>> => {
-  const { resourceMemoOptions, cacheDb } = options;
+  const { resourceMemoOptions } = options;
+  const { enabled, dbPath } = dbOptions;
 
-  if (cacheDb.enabled) {
+  if (enabled) {
     return memo(
       fn,
       {
         ...resourceMemoOptions.fetchUrl,
         expire: resourceMemoOptions.fetchUrl?.persistExpire as number,
         cache: memoSettledAdapter<unknown, Promise<T>>(
-          createDb.memo(cacheDb.dbPath, options)
+          createDb.memo(dbPath, options)
             .then(db => db.memoStore(cacheNamespace, {
               expire: resourceMemoOptions.fetchUrl?.persistExpire
             }))
@@ -740,6 +743,11 @@ const setFetchMemo = <T>(
 
   return memo(fn, resourceMemoOptions.fetchUrl);
 };
+
+/**
+ * Memoized version of setFetchMemo.
+ */
+setFetchMemo.memo = memo(setFetchMemo, DEFAULT_OPTIONS.resourceMemoOptions.high);
 
 export {
   decodeStream,
