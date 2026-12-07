@@ -330,8 +330,15 @@ interface StatsSession extends StatsOptions {
   channels: StatsChannels
 }
 
+/**
+ * Database session options, non-configurable by the user.
+ *
+ * @interface DbSession
+ * @extends CacheDbOptions
+ * @property sessionId Unique identifier for the database session.
+ */
 interface DbSession extends CacheDbOptions {
-  sessionId: string;
+  readonly sessionId: string;
 }
 
 /**

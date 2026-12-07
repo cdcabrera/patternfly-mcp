@@ -37,18 +37,20 @@ const fetchGet = async (
 /**
  * Memoized generic GET request.
  *
- * @note Calling `setFetchMemo` at module load works because `index.ts` calls `setOptions()`
- * before dynamically importing `./server`, ensuring `getOptions()` already has runtime options.
- *
- * @param url
- * @param settings
- * @param options
+ * @param url - URL to fetch.
+ * @param [settings] - Optional fetch RequestInit settings.
+ * @param [options] - Configuration options.
+ * @param [dbOptions] - Session-specific database options.
  */
-fetchGet.memo = (url: string, settings?: RequestInit, options = getOptions()) => {
-  const dbOptions = getDbOptions();
-  const setFetchGet = setFetchMemo.memo('fetch_get', fetchGet, options, dbOptions);
+fetchGet.memo = (
+  url: string,
+  settings?: RequestInit,
+  options = getOptions(),
+  dbOptions = getDbOptions()
+): Promise<FetchResponse & { text: string }> => {
+  const setFetchGet = setFetchMemo.memo('fetch_get', fetchGet, dbOptions, options);
 
-  return setFetchGet(url, settings, options);
+  return setFetchGet(url, settings, options) as Promise<FetchResponse & { text: string }>;
 };
 
 export {

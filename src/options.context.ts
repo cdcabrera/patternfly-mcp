@@ -12,8 +12,9 @@ import {
   CHANNEL_BASENAME,
   MODE_LEVELS,
   PLUGIN_ISOLATION,
+  type DbSession,
   type LoggingSession,
-  type StatsSession, DbSession
+  type StatsSession
 } from './options.defaults';
 import { mergeObjects, freezeObject, isPlainObject, hashCode } from './server.helpers';
 import { assertProtocol } from './options.assertions';
@@ -221,7 +222,6 @@ const getDbOptions = (options = getSessionOptions()): DbSession => {
   return {
     ...base,
     sessionId: options.sessionId
-    // resourceMemoOptions
   };
 };
 

@@ -5,6 +5,7 @@ import { runServer, registerServerTools, registerServerResources } from '../serv
 import { log } from '../logger';
 import { startHttpTransport, type HttpServerHandle } from '../server.http';
 import { DEFAULT_OPTIONS } from '../options.defaults';
+import { setOptions } from '../options.context';
 import * as mcpSdk from '../mcpSdk';
 
 // Mock dependencies
@@ -274,14 +275,14 @@ describe('runServer', () => {
   });
 
   itSkip(envNodeVersion >= 24)('should close tracked persistent cache database on stopServer', async () => {
-    const options = {
-      ...DEFAULT_OPTIONS,
+    const options = setOptions({
       cacheDb: {
+        ...DEFAULT_OPTIONS.cacheDb,
         enabled: true,
         dbPath: ':memory:'
       }
-    };
-    const serverInstance = await runServer(options as any, { enableSigint: false });
+    } as any);
+    const serverInstance = await runServer(options, { enableSigint: false });
 
     expect(serverInstance.isRunning()).toBe(true);
     await serverInstance.stop();

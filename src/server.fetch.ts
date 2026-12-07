@@ -8,7 +8,7 @@ import { assertInputUrlWhiteListed } from './server.assertions';
 import { isUrl } from './server.helpers';
 import { DEFAULT_OPTIONS, type WhitelistUrl } from './options.defaults';
 import { memoSettledAdapter } from './server.cachingAdapter';
-import { createDb } from './server.db';
+import { useDb } from './db';
 import { type GlobalOptions } from './options';
 
 /**
@@ -713,17 +713,17 @@ const setFetch = (options = getOptions()): SetFetchInstance => {
  *
  * @param cacheNamespace - The namespace to use for cacheDb
  * @param fn - Fetch function to memoize.
- * @param options - Global options.
- * @param dbOptions - Database options.
+ * @param {DbSession} [dbOptions] - Session-specific database options.
+ * @param {GlobalOptions} [options] - Global server options.
  */
 const setFetchMemo = <T>(
   cacheNamespace: string,
   fn: (url: string, settings?: RequestInit, options?: GlobalOptions) => Promise<T>,
-  options = getOptions(),
-  dbOptions = getDbOptions()
+  dbOptions = getDbOptions(),
+  options = getOptions()
 ): MemoReturn<[url: string, settings?: RequestInit, options?: GlobalOptions], Promise<T>> => {
   const { resourceMemoOptions } = options;
-  const { enabled, dbPath } = dbOptions;
+  const { enabled } = dbOptions;
 
   if (enabled) {
     return memo(
@@ -732,7 +732,7 @@ const setFetchMemo = <T>(
         ...resourceMemoOptions.fetchUrl,
         expire: resourceMemoOptions.fetchUrl?.persistExpire as number,
         cache: memoSettledAdapter<unknown, Promise<T>>(
-          createDb.memo(dbPath, options)
+          useDb(dbOptions)
             .then(db => db.memoStore(cacheNamespace, {
               expire: resourceMemoOptions.fetchUrl?.persistExpire
             }))
