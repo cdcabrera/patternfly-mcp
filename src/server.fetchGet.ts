@@ -37,6 +37,10 @@ const fetchGet = async (
 /**
  * Memoized generic GET request.
  *
+ * @note {@link getDbOptions} returns session-specific contextual database
+ * options. During unit testing when attempting to test `options` remember
+ * to mock {@link getDbOptions} to avoid false positive errors.
+ *
  * @param url - URL to fetch.
  * @param [settings] - Optional fetch RequestInit settings.
  * @param [options] - Configuration options.
