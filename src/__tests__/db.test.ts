@@ -566,4 +566,17 @@ describeSkip(envNodeVersion >= 24)('useDb', () => {
 
     db1.close();
   });
+
+  it('should reject late access on the shared instance after close without clearing createDb.memo', () => {
+    const dbOptions = { ...getDbOptions(), enabled: true, dbPath: ':memory:' };
+    const db1 = useDb(dbOptions);
+    const store = db1.memoStore<string>('late_ns');
+    const firstRawDb = db1.db;
+
+    store.set('k1', { status: 'fulfilled', value: 'v1' });
+    firstRawDb.close();
+
+    expect(() => store.set('k2', { status: 'fulfilled', value: 'v2' })).toThrow(/database is not open/);
+    expect(createDb.memo(dbOptions.dbPath, dbOptions).db === undefined).toBe(false);
+  });
 });
