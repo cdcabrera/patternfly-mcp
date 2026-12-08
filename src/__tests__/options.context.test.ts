@@ -50,14 +50,19 @@ describe('setOptions', () => {
       resourceMemoOptions: 'gotcha',
       toolMemoOptions: 'really?',
       pluginIsolation: 'fun',
-      cacheDb: 'invalid'
+      cacheDb: {
+        enabled: 'true',
+        dbPath: '  ./cache/  ',
+        dbDefaultFilename: 'evil.db',
+        busyTimeoutMs: '5000; PRAGMA trusted_schema = ON'
+      }
     } as any);
 
     expect(updatedOptions.logging.protocol).toBe(DEFAULT_OPTIONS.logging.protocol);
     expect(updatedOptions.resourceMemoOptions?.readFile?.expire).toBe(DEFAULT_OPTIONS.resourceMemoOptions?.readFile?.expire);
     expect(updatedOptions.toolMemoOptions?.usePatternFlyDocs?.expire).toBe(DEFAULT_OPTIONS.toolMemoOptions?.usePatternFlyDocs?.expire);
     expect(updatedOptions.pluginIsolation).toBe(DEFAULT_OPTIONS.pluginIsolation);
-    expect(updatedOptions.cacheDb).toEqual(DEFAULT_OPTIONS.cacheDb);
+    expect(updatedOptions.cacheDb).toEqual({ ...DEFAULT_OPTIONS.cacheDb, enabled: false, dbPath: './cache/' });
   });
 
   it('should ignore null/invalid nested overrides safely', () => {

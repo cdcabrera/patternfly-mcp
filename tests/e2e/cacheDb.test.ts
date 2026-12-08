@@ -25,11 +25,9 @@ describe('Persistent Cache DB (--experimental-cache-db)', () => {
 
   afterEach(() => {
     for (const dir of testDirs) {
-      if (existsSync(dir)) {
-        try {
-          rmSync(dir, { recursive: true, force: true });
-        } catch {}
-      }
+      try {
+        rmSync(dir, { recursive: true, force: true });
+      } catch {}
     }
     testDirs = [];
   });
@@ -116,12 +114,8 @@ describe('Persistent Cache DB (--experimental-cache-db)', () => {
       await client2.close();
       client2 = undefined;
     } finally {
-      if (client1) {
-        await client1.close();
-      }
-      if (client2) {
-        await client2.close();
-      }
+      await client1?.close();
+      await client2?.close();
       await fetchMock.cleanup();
     }
   });
@@ -173,11 +167,8 @@ describe('Persistent Cache DB (--experimental-cache-db)', () => {
     expect(existsSync(dbFile)).toBe(true);
 
     // Verify TRUNCATE checkpoint: SQLite temporary files (-wal, -shm) should be cleanly resolved
-    const walFile = `${dbFile}-wal`;
-
-    if (existsSync(walFile)) {
-      expect(existsSync(walFile)).toBe(true);
-    }
+    expect(existsSync(`${dbFile}-wal`)).toBe(false);
+    expect(existsSync(`${dbFile}-shm`)).toBe(false);
 
     // Open directly to verify SQLite DB integrity
     const directDb = new DatabaseSync(dbFile);
