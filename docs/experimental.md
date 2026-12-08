@@ -22,11 +22,11 @@ Using an experimental flag without the `experimental` prefix (CLI or programmati
 
 ## Index
 
-| Internal name       | CLI flag                                  | Programmatic option             | Value type                |
-|---------------------|-------------------------------------------|---------------------------------|---------------------------|
-| `cacheDb`           | `--experimental-cache-db [optional path]` | `experimentalCacheDb`           | `Partial<CacheDbOptions>` |
-| `client`            | `--experimental-client`                   | `experimentalClient`            | `boolean`                 |
-| `contextManagement` | `--experimental-context-management`       | `experimentalContextManagement` | `boolean`                 |
+| Internal name       | CLI flag                                  | Programmatic option             | Value type                               |
+|---------------------|-------------------------------------------|---------------------------------|------------------------------------------|
+| `cacheDb`           | `--experimental-cache-db [optional path]` | `experimentalCacheDb`           | `{ enabled?: boolean; dbPath?: string }` |
+| `client`            | `--experimental-client`                   | `experimentalClient`            | `boolean`                                |
+| `contextManagement` | `--experimental-context-management`       | `experimentalContextManagement` | `boolean`                                |
 
 ---
 
@@ -86,12 +86,12 @@ const server = await start({
 
 #### CacheDbOptions
 
-| Option              | Type      | Default      | Description                                                                                                                                                                                     |
-|---------------------|-----------|--------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `enabled`           | `boolean` | `false`      | Enable persistent caching. Set to `true` when `--experimental-cache-db` is passed on the CLI or `experimentalCacheDb` is enabled programmatically.                                              |
-| `dbPath`            | `string`  | `':memory:'` | Filesystem path to the database or `':memory:'`. When a directory path is provided (ending in `/` or resolving to an existing folder), the database file is resolved using `dbDefaultFilename`. |
-| `dbDefaultFilename` | `string`  | `'pfmcp.db'` | The filename appended when `dbPath` resolves to a directory rather than a file.                                                                                                                 |
-| `busyTimeoutMs`     | `number`  | `5000`       | Milliseconds to wait during SQLite lock contention before throwing an `SQLITE_BUSY` error.                                                                                                      |
+| Option    | Type      | Default      | Description                                                                                                                                                                                                                               |
+|-----------|-----------|--------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `enabled` | `boolean` | `false`      | Enable SQLite caching. Must be a real boolean; any other value is treated as `false`.                                                                                                                                                     |
+| `dbPath`  | `string`  | `':memory:'` | Filesystem path to the database or `':memory:'`. Whitespace is trimmed; an empty value falls back to `':memory:'`. When a directory path is provided (ending in `/` or resolving to an existing folder), `pfmcp.db` is created inside it. |
+
+> **Note**: SQLite tuning values (default filename `pfmcp.db`, busy timeout `5000` ms) are internal and are not user-configurable via the CLI or programmatic options. Values supplied for them are ignored.
 
 ### MCP Client Configuration
 

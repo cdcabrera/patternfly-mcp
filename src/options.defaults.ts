@@ -101,8 +101,8 @@ interface DefaultOptions<TLogOptions = LoggingOptions> {
  *
  * @property enabled Enable database functionality.
  * @property dbPath Full path and filename of the database.
- * @property dbDefaultFilename Default filename of the database file. Used when not provided via `dbPath`.
- * @property busyTimeoutMs Busy timeout in milliseconds.
+ * @property dbDefaultFilename Default filename of the database file. Used when not provided via `dbPath`. Internal, not user-configurable.
+ * @property busyTimeoutMs Busy timeout in milliseconds. Internal, not user-configurable.
  */
 interface CacheDbOptions {
   enabled: boolean;

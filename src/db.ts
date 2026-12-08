@@ -148,7 +148,11 @@ const openDatabase = ({
   dbConstructor,
   resolvedPath,
   busyTimeoutMs
-}: { dbConstructor: typeof DatabaseSync; resolvedPath: string, busyTimeoutMs: number }): DatabaseSync => {
+}: { dbConstructor: typeof DatabaseSync; resolvedPath: string; busyTimeoutMs: number }): DatabaseSync => {
+  if (!Number.isSafeInteger(busyTimeoutMs) || busyTimeoutMs < 0) {
+    throw new TypeError(`Invalid SQLite busy_timeout, expected a non-negative integer (${String(busyTimeoutMs)})`);
+  }
+
   if (resolvedPath !== IN_MEMORY_DB) {
     const parentDir = dirname(resolvedPath);
 

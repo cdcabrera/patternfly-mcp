@@ -150,7 +150,11 @@ const setOptions = (
     resourceMemoOptions: DEFAULT_OPTIONS.resourceMemoOptions,
     toolMemoOptions: DEFAULT_OPTIONS.toolMemoOptions,
     client: baseMode === 'cli' ? base.client : false,
-    cacheDb: baseCacheDb
+    cacheDb: {
+      ...DEFAULT_OPTIONS.cacheDb,
+      enabled: baseCacheDb.enabled === true,
+      dbPath: typeof baseCacheDb.dbPath === 'string' && baseCacheDb.dbPath.trim() ? baseCacheDb.dbPath.trim() : DEFAULT_OPTIONS.cacheDb.dbPath
+    }
   };
 
   // Avoid cloning toolModules

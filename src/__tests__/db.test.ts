@@ -391,6 +391,19 @@ describeSkip(envNodeVersion >= 24)('createDb file-backed persistence & self-heal
     dbInstance.close();
     expect(existsSync(dbFile)).toBe(false);
   });
+
+  it.each([
+    { description: 'numeric string', busyTimeoutMs: '5000; PRAGMA trusted_schema = ON' },
+    { description: 'negative', busyTimeoutMs: -1 },
+    { description: 'float', busyTimeoutMs: 1.5 },
+    { description: 'NaN', busyTimeoutMs: Number.NaN }
+  ])('should reject an invalid busyTimeoutMs before opening, $description', ({ busyTimeoutMs }) => {
+    const dbPath = join(testDir, 'invalid-busy-timeout.db');
+    const dbOptions = { ...getDbOptions(), dbPath, busyTimeoutMs };
+
+    expect(() => createDb(dbPath, dbOptions as any)).toThrow(/Invalid SQLite busy_timeout/);
+    expect(existsSync(dbPath)).toBe(false);
+  });
 });
 
 describeSkip(envNodeVersion >= 24)('createDb memoSettledAdapter integration & cold hydration', () => {
