@@ -108,9 +108,7 @@ describe('resolveCacheDbPath', () => {
   const testDir = join(tmpdir(), `pf-mcp-db-test-${Date.now()}`);
 
   afterEach(() => {
-    if (existsSync(testDir)) {
-      rmSync(testDir, { recursive: true, force: true });
-    }
+    rmSync(testDir, { recursive: true, force: true });
   });
 
   it('should return :memory: unchanged', () => {
@@ -200,9 +198,7 @@ describe('quarantineCorruptDb', () => {
   });
 
   afterEach(() => {
-    if (existsSync(testDir)) {
-      rmSync(testDir, { recursive: true, force: true });
-    }
+    rmSync(testDir, { recursive: true, force: true });
   });
 
   it('should rename corrupt file with timestamp suffix', () => {
@@ -227,9 +223,7 @@ describeSkip(envNodeVersion >= 24)('createDb file-backed persistence & self-heal
   });
 
   afterEach(() => {
-    if (existsSync(testDir)) {
-      rmSync(testDir, { recursive: true, force: true });
-    }
+    rmSync(testDir, { recursive: true, force: true });
   });
 
   it('should persist data across separate createDb instances pointing to same file', () => {
@@ -410,9 +404,7 @@ describeSkip(envNodeVersion >= 24)('createDb memoSettledAdapter integration & co
   afterEach(() => {
     dbInstance?.close();
     dbInstance = undefined;
-    if (existsSync(testDir)) {
-      rmSync(testDir, { recursive: true, force: true });
-    }
+    rmSync(testDir, { recursive: true, force: true });
   });
 
   it('should persist settled entries to SQLite and hydrate on cold restart', async () => {
