@@ -1,6 +1,6 @@
+import { createDb, type DbInstance } from './db';
 import { getDbOptions } from './options.context';
 import { type DbSession } from './options.defaults';
-import { createDb, type DbInstance } from './db';
 import { formatUnknownError, log } from './logger';
 
 /**

@@ -13,9 +13,10 @@ import {
 import { dirname, join, resolve } from 'node:path';
 import { type DatabaseSync } from 'node:sqlite';
 import { formatUnknownError, log } from './logger';
-import { createDbMemoStore, initMemoCacheTable, type DbMemoStoreOptions } from './db.memoStore';
 import { memo, type MemoMapLike } from './server.caching';
 import { type MemoSettled } from './server.cachingAdapter';
+import { stringJoin } from './server.helpers';
+import { createDbMemoStore, initMemoCacheTable, type DbMemoStoreOptions } from './db.memoStore';
 import { getDbOptions } from './options.context';
 import { type DbSession } from './options.defaults';
 
@@ -203,7 +204,11 @@ const quarantineCorruptDb = (filePath: string): string => {
 
   renameSync(filePath, quarantinePath);
   log.warn(
-    `Corrupt SQLite database quarantined: ${filePath} -> ${quarantinePath}. This is a dynamically generated resource from user interaction with non-identifiable data. The database is quarantined for server protection and will be regenerated accordingly. You can attempt to rename it and restart the server if this was done in error, but if the server determines it is still corrupt your database will be regenerated.`
+    stringJoin.basic(
+      `Corrupt SQLite database quarantined: ${filePath} -> ${quarantinePath}.`,
+      `The cache database only stores dynamically generated, non-identifiable public documentation data and will be regenerated automatically.`,
+      `You can delete the .corrupt.* files, or rename them back and restart if quarantined in error (if still corrupt, the database will be regenerated again).`
+    )
   );
 
   return quarantinePath;
