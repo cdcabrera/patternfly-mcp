@@ -5,6 +5,7 @@ import {
   type SQLOutputValue,
   type StatementResultingChanges
 } from 'node:sqlite';
+import { getDbOptions } from './options.context';
 import { formatUnknownError } from './logger';
 import { generateHash, isPlainObject, isReferenceLike } from './server.helpers';
 import { memo, type MemoMapLike } from './server.caching';
@@ -131,9 +132,11 @@ const deserializeSettled = <V>(raw: string): MemoSettled<V> =>
  * Stamps a unique cryptographic symbol onto each new DatabaseSync instance for deterministic hash tracking.
  *
  * @param db - DatabaseSync instance, container with a `db` getter, or resolver function.
+ * @param {DbSession} dbOptions - Database options.
  * @returns Active DatabaseSync instance.
  */
-const resolveDb = (db: ResolvableDb): DatabaseSync => {
+const resolveDb = (db: ResolvableDb, dbOptions = getDbOptions()): DatabaseSync => {
+  const { sessionId } = dbOptions;
   let resolved: unknown = db;
 
   if (typeof db === 'function') {
@@ -155,8 +158,8 @@ const resolveDb = (db: ResolvableDb): DatabaseSync => {
     throw new TypeError('Invalid DatabaseSync instance');
   }
 
-  if (symbols.length === 1) {
-    const instanceSymbol = Symbol(generateHash([resolveDb, randomUUID()]));
+  if (!symbols.some(sym => String(sym).startsWith(`Symbol(${sessionId}:`))) {
+    const instanceSymbol = Symbol(`${sessionId}:${generateHash([resolveDb, randomUUID()])}`);
 
     Object.defineProperty(resolved, instanceSymbol, {
       value: true,

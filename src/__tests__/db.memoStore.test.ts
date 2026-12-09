@@ -149,6 +149,23 @@ describeSkip(envNodeVersion >= 24)('resolveDb', () => {
     db2.close();
   });
 
+  it('should stamp a unique instance symbol even when DatabaseSync has additional own symbols', () => {
+    const db1 = new DatabaseSync(':memory:');
+    const db2 = new DatabaseSync(':memory:');
+    const extraSymbol = Symbol('node-internal');
+
+    Object.defineProperty(db1, extraSymbol, { value: true, enumerable: false });
+    Object.defineProperty(db2, extraSymbol, { value: true, enumerable: false });
+
+    const resolved1 = resolveDb(db1);
+    const resolved2 = resolveDb(db2);
+
+    expect(generateHash(resolved1)).not.toBe(generateHash(resolved2));
+
+    db1.close();
+    db2.close();
+  });
+
   it('should throw when a resolver function throws or returns an invalid instance', () => {
     expect(() =>
       resolveDb(() => {
