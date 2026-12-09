@@ -307,7 +307,10 @@ const createDb = (database: string = IN_MEMORY_DB, dbOptions: DbSession = getDbO
     // Only quarantine what is plausibly ours; never rename an arbitrary user file
     if (!isSqliteFile(resolvedPath)) {
       throw new Error(
-        `Cache database path is not an SQLite database (${resolvedPath}). The file was left untouched. Confirm your cache database path points to a database file or a directory, then restart the server.`
+        stringJoin.basic(
+          `Cache database path is not an SQLite database (${resolvedPath}).`,
+          `The file was left untouched. Update dbPath to point to a directory or valid database path and restart.`
+        )
       );
     }
 
