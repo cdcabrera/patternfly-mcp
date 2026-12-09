@@ -215,7 +215,7 @@ describe('quarantineCorruptDb', () => {
     expect(readFileSync(quarantinedPath, 'utf8')).toBe('NOT_A_SQLITE_DATABASE');
   });
 
-  it('should move existing -wal and -shm sidecars with the same quarantine suffix', () => {
+  it('should move existing -wal and -shm companion files with the same quarantine suffix', () => {
     const filePath = join(testDir, 'corrupt.db');
 
     writeFileSync(filePath, 'NOT_A_SQLITE_DATABASE');
@@ -231,7 +231,7 @@ describe('quarantineCorruptDb', () => {
     expect(readFileSync(`${filePath}-shm${quarantineSuffix}`, 'utf8')).toBe('SHM');
   });
 
-  it('should skip sidecars that do not exist', () => {
+  it('should skip companion files that do not exist', () => {
     const filePath = join(testDir, 'corrupt.db');
 
     writeFileSync(filePath, 'NOT_A_SQLITE_DATABASE');
@@ -270,6 +270,10 @@ describe('isSqliteFile', () => {
     writeFileSync(filePath, content, 'latin1');
 
     expect(isSqliteFile(filePath)).toBe(expected);
+  });
+
+  it('should return false when path is a directory', () => {
+    expect(isSqliteFile(testDir)).toBe(false);
   });
 });
 
@@ -327,6 +331,7 @@ describeSkip(envNodeVersion >= 24)('createDb file-backed persistence & self-heal
     const dbFile = join(testDir, 'corrupted.db');
 
     writeFileSync(dbFile, Buffer.concat([Buffer.from('SQLite format 3\0', 'latin1'), Buffer.alloc(4096, 0xff)]));
+    writeFileSync(`${dbFile}-wal`, 'STALE_WAL');
 
     const dbInstance = createDb(dbFile);
 
@@ -336,6 +341,7 @@ describeSkip(envNodeVersion >= 24)('createDb file-backed persistence & self-heal
     const quarantineFiles = readdirSync(testDir).filter(fileName => fileName.includes('.corrupt.'));
 
     expect(quarantineFiles.some(fileName => fileName.startsWith('corrupted.db.corrupt.'))).toBe(true);
+    expect(quarantineFiles.some(fileName => fileName.startsWith('corrupted.db-wal.corrupt.'))).toBe(true);
 
     // Fresh database should be functional
     const store = dbInstance.memoStore<string>('healed_ns');
@@ -346,7 +352,7 @@ describeSkip(envNodeVersion >= 24)('createDb file-backed persistence & self-heal
     dbInstance.close();
   });
 
-  it('should remove orphaned sidecars when recreating a database whose file went missing', () => {
+  it('should remove orphaned companion files when recreating a database whose file went missing', () => {
     const dbFile = join(testDir, 'vanished.db');
     const dbInstance = createDb(dbFile);
 
@@ -378,7 +384,7 @@ describeSkip(envNodeVersion >= 24)('createDb file-backed persistence & self-heal
     spy.mockRestore();
 
     expect(existsSync(dbFile)).toBe(true);
-    expect(readdirSync(testDir).filter(fileName => fileName.includes('.corrupt.')).length).toBe(0);
+    expect(readdirSync(testDir).filter(fileName => fileName.includes('.corrupt.'))).toHaveLength(0);
 
     const dbInstance2 = createDb(dbFile);
 
@@ -402,7 +408,7 @@ describeSkip(envNodeVersion >= 24)('createDb file-backed persistence & self-heal
 
     const quarantineFiles = readdirSync(testDir).filter(fileName => fileName.includes('schema_corrupt.db.corrupt.'));
 
-    expect(quarantineFiles.length).toBe(1);
+    expect(quarantineFiles).toHaveLength(1);
 
     dbInstance.close();
   });

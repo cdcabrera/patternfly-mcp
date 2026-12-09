@@ -63,7 +63,7 @@ npx -y @patternfly/patternfly-mcp@latest --experimental-cache-db ~/.cache/patter
 
 ### Programmatic
 
-`experimentalCacheDb` accepts a `Partial<CacheDbOptions>` configuration object:
+`experimentalCacheDb` accepts an object with the same two settings the CLI flag exposes, `enabled` and `dbPath`:
 
 ```typescript
 import { start } from '@patternfly/patternfly-mcp';
@@ -84,7 +84,7 @@ const server = await start({
 });
 ```
 
-#### CacheDbOptions
+#### Options
 
 | Option    | Type      | Default      | Description                                                                                                                                                                                                                               |
 |-----------|-----------|--------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -92,6 +92,23 @@ const server = await start({
 | `dbPath`  | `string`  | `':memory:'` | Filesystem path to the database or `':memory:'`. Whitespace is trimmed; an empty value falls back to `':memory:'`. When a directory path is provided (ending in `/` or resolving to an existing folder), `pfmcp.db` is created inside it. |
 
 > **Note**: SQLite tuning values (default filename `pfmcp.db`, busy timeout `5000` ms) are internal and are not user-configurable via the CLI or programmatic options. Values supplied for them are ignored.
+
+#### Corrupt database recovery
+
+On startup the server verifies the cache database (`PRAGMA quick_check`, foreign keys, and a scan for unexpected triggers or views). If the file at `dbPath` is a SQLite database that fails these checks, it is quarantined and regenerated:
+
+```text
+<dbPath>.corrupt.<timestamp>.<pid>
+<dbPath>-wal.corrupt.<timestamp>.<pid>   (if present)
+<dbPath>-shm.corrupt.<timestamp>.<pid>   (if present)
+```
+
+> **Note**: The cache database only stores dynamically generated, non-identifiable public documentation data. Quarantined files are kept only as a precaution and can be safely deleted.
+
+##### Recovery and troubleshooting
+
+- **Corrupt database quarantined**: No action is required; the server regenerates the cache automatically. You can delete the `.corrupt.*` files, or rename them back and restart if quarantined in error (if still corrupt, the database will be regenerated again).
+- **Non-SQLite file at `dbPath`**: If `dbPath` points to an existing non-database file (such as a text file), startup stops and leaves the file untouched. Update `dbPath` to point to a directory or valid database path and restart.
 
 ### MCP Client Configuration
 
