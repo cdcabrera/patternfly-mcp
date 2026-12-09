@@ -5,11 +5,12 @@ import {
   type SQLOutputValue,
   type StatementResultingChanges
 } from 'node:sqlite';
-import { getDbOptions } from './options.context';
 import { formatUnknownError } from './logger';
 import { generateHash, isPlainObject, isReferenceLike } from './server.helpers';
 import { memo, type MemoMapLike } from './server.caching';
 import type { MemoSettled } from './server.cachingAdapter';
+import { getDbOptions } from './options.context';
+import { type DbSession } from './options.defaults';
 
 /**
  * Options for configuring a specific memo namespace storage partition.
@@ -135,7 +136,7 @@ const deserializeSettled = <V>(raw: string): MemoSettled<V> =>
  * @param {DbSession} dbOptions - Database options.
  * @returns Active DatabaseSync instance.
  */
-const resolveDb = (db: ResolvableDb, dbOptions = getDbOptions()): DatabaseSync => {
+const resolveDb = (db: ResolvableDb, dbOptions: DbSession = getDbOptions()): DatabaseSync => {
   const { sessionId } = dbOptions;
   let resolved: unknown = db;
 
