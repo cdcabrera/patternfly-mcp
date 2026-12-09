@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, renameSync, rmSync, statSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readSync, renameSync, rmSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { type DatabaseSync } from 'node:sqlite';
 import { formatUnknownError, log } from './logger';
@@ -37,7 +37,17 @@ const CORRUPT_DB_PATTERNS = [
 ];
 
 /**
- * Resolve database path, create a parent directory, and appending a default filename if needed.
+ * Magic header every SQLite 3 database file starts with.
+ */
+const SQLITE_FILE_HEADER = 'SQLite format 3\0';
+
+/**
+ * Sidecar file suffixes SQLite creates alongside a database in WAL mode.
+ */
+const DB_SIDECAR_SUFFIXES = ['-wal', '-shm'];
+
+/**
+ * Resolve database path, create a parent directory, and append a default filename if needed.
  *
  * @param inputPath - Raw database path or {@link IN_MEMORY_DB}.
  * @param {DbSession} [dbOptions] - Session-specific database options.
@@ -118,17 +128,62 @@ const isCorruptDbError = (
 };
 
 /**
- * Move corrupted database file aside to preserve evidence and allow clean reinitialization.
+ * Check whether a file is an SQLite database, or an empty file SQLite is allowed to initialize.
+ *
+ * @note Used to avoid quarantining an arbitrary non-database file a user pointed `dbPath` at.
+ *
+ * @param filePath - Path to check.
+ * @returns `true` for an empty file or one starting with the SQLite header.
+ */
+const isSqliteFile = (filePath: string): boolean => {
+  if (statSync(filePath).size === 0) {
+    return true;
+  }
+
+  const header = Buffer.alloc(SQLITE_FILE_HEADER.length);
+  const fileDescriptor = openSync(filePath, 'r');
+
+  try {
+    readSync(fileDescriptor, header, 0, header.length, 0);
+  } finally {
+    closeSync(fileDescriptor);
+  }
+
+  return header.toString('latin1') === SQLITE_FILE_HEADER;
+};
+
+/**
+ * List existing SQLite sidecar files (`-wal`, `-shm`) for a database path.
+ *
+ * @param filePath - Path to the database file.
+ * @returns Sidecar paths that currently exist on disk.
+ */
+const getDbSidecars = (filePath: string): string[] =>
+  DB_SIDECAR_SUFFIXES.map(suffix => `${filePath}${suffix}`).filter(sidecarPath => existsSync(sidecarPath));
+
+/**
+ * Move a corrupted database file, and any existing WAL sidecars, aside to preserve evidence and allow
+ * clean reinitialization.
+ *
+ * @note Sidecars are moved with the same suffix as the main file so the set can be restored together.
+ *     A stale `-wal` left next to a fresh database is a SQLite recovery hazard.
  *
  * @param filePath - Path to the corrupt database file.
- * @returns Path to the renamed quarantine file.
+ * @returns Path to the renamed quarantine database file.
  */
 const quarantineCorruptDb = (filePath: string): string => {
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const quarantinePath = `${filePath}.corrupt.${timestamp}`;
+  const quarantineSuffix = `.corrupt.${timestamp}.${process.pid}`;
+  const quarantinePath = `${filePath}${quarantineSuffix}`;
+
+  for (const sidecarPath of getDbSidecars(filePath)) {
+    renameSync(sidecarPath, `${sidecarPath}${quarantineSuffix}`);
+  }
 
   renameSync(filePath, quarantinePath);
-  log.warn(`Corrupt SQLite database quarantined: ${filePath} -> ${quarantinePath}`);
+  log.warn(
+    `Corrupt SQLite database quarantined: ${filePath} -> ${quarantinePath}. A fresh cache database will be created. If this was done in error: stop the server, remove the new ${filePath}, rename the quarantined file back to ${filePath}, confirm your cache database path is correct, then restart the server.`
+  );
 
   return quarantinePath;
 };
@@ -205,17 +260,32 @@ const createDb = (database: string = IN_MEMORY_DB, dbOptions: DbSession = getDbO
   try {
     db = openDatabase({ dbConstructor, resolvedPath, busyTimeoutMs });
   } catch (error) {
-    if (resolvedPath !== IN_MEMORY_DB && existsSync(resolvedPath) && isCorruptDbError(error)) {
-      quarantineCorruptDb(resolvedPath);
-      db = openDatabase({ dbConstructor, resolvedPath, busyTimeoutMs });
-    } else {
+    const isFileTarget = resolvedPath !== IN_MEMORY_DB && existsSync(resolvedPath);
+
+    if (!isFileTarget || !isCorruptDbError(error)) {
       throw error;
     }
+
+    // Only quarantine what is plausibly ours; never rename an arbitrary user file
+    if (!isSqliteFile(resolvedPath)) {
+      throw new Error(
+        `Cache database path is not an SQLite database (${resolvedPath}). The file was left untouched. Confirm your cache database path points to a database file or a directory, then restart the server.`
+      );
+    }
+
+    log.warn(`SQLite database failed to open (${resolvedPath}): ${formatUnknownError(error)}`);
+    quarantineCorruptDb(resolvedPath);
+    db = openDatabase({ dbConstructor, resolvedPath, busyTimeoutMs });
   }
 
   const ensureDb = (): DatabaseSync => {
     if (resolvedPath !== IN_MEMORY_DB && db.isOpen && !existsSync(resolvedPath)) {
       log.warn(`SQLite database file missing on disk, recreating (${resolvedPath})`);
+
+      // Sidecars without a main file are stale; drop them so the new database does not replay them
+      for (const sidecarPath of getDbSidecars(resolvedPath)) {
+        rmSync(sidecarPath, { force: true });
+      }
 
       try {
         const nextDb = openDatabase({ dbConstructor, resolvedPath, busyTimeoutMs });
@@ -326,6 +396,7 @@ export {
   IN_MEMORY_DB,
   createDb,
   isCorruptDbError,
+  isSqliteFile,
   quarantineCorruptDb,
   resolveCacheDbPath,
   useDb,

@@ -7,6 +7,7 @@ import { memoSettledAdapter } from '../server.cachingAdapter';
 import {
   createDb,
   isCorruptDbError,
+  isSqliteFile,
   quarantineCorruptDb,
   resolveCacheDbPath,
   useDb,
@@ -210,8 +211,65 @@ describe('quarantineCorruptDb', () => {
 
     expect(existsSync(filePath)).toBe(false);
     expect(existsSync(quarantinedPath)).toBe(true);
-    expect(quarantinedPath).toMatch(/corrupt\.db\.corrupt\.\d{4}-\d{2}-\d{2}T/);
+    expect(quarantinedPath).toMatch(new RegExp(`corrupt\\.db\\.corrupt\\.\\d{4}-\\d{2}-\\d{2}T.*\\.${process.pid}$`));
     expect(readFileSync(quarantinedPath, 'utf8')).toBe('NOT_A_SQLITE_DATABASE');
+  });
+
+  it('should move existing -wal and -shm sidecars with the same quarantine suffix', () => {
+    const filePath = join(testDir, 'corrupt.db');
+
+    writeFileSync(filePath, 'NOT_A_SQLITE_DATABASE');
+    writeFileSync(`${filePath}-wal`, 'WAL');
+    writeFileSync(`${filePath}-shm`, 'SHM');
+
+    const quarantinedPath = quarantineCorruptDb(filePath);
+    const quarantineSuffix = quarantinedPath.slice(filePath.length);
+
+    expect(existsSync(`${filePath}-wal`)).toBe(false);
+    expect(existsSync(`${filePath}-shm`)).toBe(false);
+    expect(readFileSync(`${filePath}-wal${quarantineSuffix}`, 'utf8')).toBe('WAL');
+    expect(readFileSync(`${filePath}-shm${quarantineSuffix}`, 'utf8')).toBe('SHM');
+  });
+
+  it('should skip sidecars that do not exist', () => {
+    const filePath = join(testDir, 'corrupt.db');
+
+    writeFileSync(filePath, 'NOT_A_SQLITE_DATABASE');
+    writeFileSync(`${filePath}-wal`, 'WAL');
+
+    const quarantinedPath = quarantineCorruptDb(filePath);
+    const quarantineSuffix = quarantinedPath.slice(filePath.length);
+
+    expect(readdirSync(testDir).sort()).toEqual([
+      `corrupt.db-wal${quarantineSuffix}`,
+      `corrupt.db${quarantineSuffix}`
+    ]);
+  });
+});
+
+describe('isSqliteFile', () => {
+  const testDir = join(tmpdir(), `pf-mcp-sqlite-header-test-${Date.now()}`);
+
+  beforeEach(() => {
+    mkdirSync(testDir, { recursive: true });
+  });
+
+  afterEach(() => {
+    rmSync(testDir, { recursive: true, force: true });
+  });
+
+  it.each([
+    { description: 'empty file', content: '', expected: true },
+    { description: 'SQLite header', content: 'SQLite format 3\0garbage-after-header', expected: true },
+    { description: 'plain text', content: 'NOT_A_SQLITE_DATABASE', expected: false },
+    { description: 'truncated header', content: 'SQLite form', expected: false },
+    { description: 'wrong case header', content: 'sqlite format 3\0', expected: false }
+  ])('should detect SQLite files by header, $description', ({ content, expected }) => {
+    const filePath = join(testDir, 'check.db');
+
+    writeFileSync(filePath, content, 'latin1');
+
+    expect(isSqliteFile(filePath)).toBe(expected);
   });
 });
 
@@ -255,21 +313,52 @@ describeSkip(envNodeVersion >= 24)('createDb file-backed persistence & self-heal
     dbInstance.close();
   });
 
-  it('should quarantine corrupted file on startup and recreate fresh healthy database', () => {
+  it('should refuse to quarantine a non-SQLite file and leave it untouched', () => {
     const dbFile = join(testDir, 'corrupted.db');
 
     writeFileSync(dbFile, 'GARBAGE_HEADER_CORRUPTING_SQLITE_FORMAT');
+
+    expect(() => createDb(dbFile)).toThrow(/not an SQLite database/);
+    expect(readFileSync(dbFile, 'utf8')).toBe('GARBAGE_HEADER_CORRUPTING_SQLITE_FORMAT');
+    expect(readdirSync(testDir).filter(fileName => fileName.includes('.corrupt.'))).toHaveLength(0);
+  });
+
+  it('should quarantine a corrupted SQLite file on startup and recreate fresh healthy database', () => {
+    const dbFile = join(testDir, 'corrupted.db');
+
+    writeFileSync(dbFile, Buffer.concat([Buffer.from('SQLite format 3\0', 'latin1'), Buffer.alloc(4096, 0xff)]));
 
     const dbInstance = createDb(dbFile);
 
     expect(dbInstance).toBeDefined();
     expect(dbInstance.db.isOpen).toBe(true);
 
+    const quarantineFiles = readdirSync(testDir).filter(fileName => fileName.includes('.corrupt.'));
+
+    expect(quarantineFiles.some(fileName => fileName.startsWith('corrupted.db.corrupt.'))).toBe(true);
+
     // Fresh database should be functional
     const store = dbInstance.memoStore<string>('healed_ns');
 
     store.set('key', { status: 'fulfilled', value: 'recovered' });
     expect(store.get('key')).toEqual({ status: 'fulfilled', value: 'recovered' });
+
+    dbInstance.close();
+  });
+
+  it('should remove orphaned sidecars when recreating a database whose file went missing', () => {
+    const dbFile = join(testDir, 'vanished.db');
+    const dbInstance = createDb(dbFile);
+
+    dbInstance.memoStore<string>('ns').set('k', { status: 'fulfilled', value: 'v' });
+
+    rmSync(dbFile, { force: true });
+    writeFileSync(`${dbFile}-wal`, 'ORPHAN_WAL');
+    writeFileSync(`${dbFile}-shm`, 'ORPHAN_SHM');
+
+    expect(dbInstance.db.isOpen).toBe(true);
+    expect(existsSync(dbFile)).toBe(true);
+    expect(readFileSync(`${dbFile}-wal`, 'utf8')).not.toBe('ORPHAN_WAL');
 
     dbInstance.close();
   });
