@@ -526,6 +526,26 @@ describeSkip(envNodeVersion >= 24)('createDb file-backed persistence & self-heal
     expect(() => createDb(dbPath, dbOptions as any)).toThrow(/Invalid SQLite maxSizeBytes/);
     expect(existsSync(dbPath)).toBe(false);
   });
+
+  it('should recover from a full database by evicting least-recently-accessed rows', () => {
+    const cappedDb = createDb(':memory:', {
+      ...getDbOptions(),
+      dbPath: ':memory:',
+      maxSizeBytes: 64 * 1024
+    });
+    const store = cappedDb.memoStore<string>('capped_ns');
+    const payload = 'p'.repeat(4000);
+
+    for (let i = 0; i < 200; i += 1) {
+      expect(() => store.set(`k${i}`, { status: 'fulfilled', value: payload })).not.toThrow();
+    }
+
+    expect(store.get('k199')).toEqual({ status: 'fulfilled', value: payload });
+    expect(store.size).toBeGreaterThan(0);
+    expect(store.size).toBeLessThan(200);
+
+    cappedDb.close();
+  });
 });
 
 describeSkip(envNodeVersion >= 24)('createDb memoSettledAdapter integration & cold hydration', () => {
