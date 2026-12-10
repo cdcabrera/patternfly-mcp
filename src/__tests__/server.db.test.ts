@@ -42,7 +42,7 @@ describeSkip(envNodeVersion >= 24)('createServerDb', () => {
 
     expect(log.info).toHaveBeenCalledWith('Persistent cache enabled (:memory:)');
     expect(clearSpy).toHaveBeenCalledTimes(1);
-    expect(firstDb.db.isOpen).toBe(true);
+    expect(firstDb.pruneExpired()).toBe(0);
 
     tracker.close();
 
@@ -50,8 +50,7 @@ describeSkip(envNodeVersion >= 24)('createServerDb', () => {
 
     // Closed instance stays in the memo as a tombstone: no reopen on late access
     expect(createDb.memo(dbOptions.dbPath, dbOptions)).toBe(firstDb);
-    expect(firstDb.db.isOpen).toBe(false);
-    expect(() => firstDb.memoStore<string>('late_ns').set('k1', { status: 'fulfilled', value: 'v1' })).toThrow();
+    expect(() => firstDb.memoStore<string>('late_ns').set('k1', { status: 'fulfilled', value: 'v1' })).toThrow(/database is not open/);
 
     // Restart clears the tombstone and opens a fresh connection
     const next = createServerDb(dbOptions);
@@ -59,7 +58,7 @@ describeSkip(envNodeVersion >= 24)('createServerDb', () => {
 
     expect(clearSpy).toHaveBeenCalledTimes(2);
     expect(nextDb).not.toBe(firstDb);
-    expect(nextDb.db.isOpen).toBe(true);
+    expect(nextDb.pruneExpired()).toBe(0);
 
     clearSpy.mockRestore();
     next.close();

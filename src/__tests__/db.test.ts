@@ -28,22 +28,13 @@ describeSkip(envNodeVersion >= 24)('createDb', () => {
     dbInstance.close();
   });
 
-  it('should initialize an in-memory database with configured PRAGMAs', () => {
+  it('should initialize an in-memory database without exposing the raw DatabaseSync handle', () => {
     expect(dbInstance).toBeDefined();
-    expect(dbInstance.db).toBeDefined();
-
-    const journalMode = dbInstance.db.prepare('PRAGMA journal_mode;').get() as { journal_mode: string };
-
-    // In-memory databases report 'memory' mode for journal_mode in SQLite
-    expect(journalMode.journal_mode).toBeDefined();
-
-    const foreignKeys = dbInstance.db.prepare('PRAGMA foreign_keys;').get() as { foreign_keys: number };
-
-    expect(foreignKeys.foreign_keys).toBe(1);
-
-    const busyTimeout = dbInstance.db.prepare('PRAGMA busy_timeout;').get() as { timeout: number };
-
-    expect(busyTimeout.timeout).toBe(5000);
+    expect('db' in dbInstance).toBe(false);
+    expect(typeof dbInstance.close).toBe('function');
+    expect(typeof dbInstance.checkpoint).toBe('function');
+    expect(typeof dbInstance.pruneExpired).toBe('function');
+    expect(typeof dbInstance.memoStore).toBe('function');
   });
 
   it('should delegate memoStore creation and perform basic operations', () => {
@@ -93,11 +84,13 @@ describeSkip(envNodeVersion >= 24)('createDb', () => {
   });
 
   it('should close the underlying database connection cleanly', () => {
+    const store = dbInstance.memoStore<string>('close_ns');
+
     dbInstance.close();
 
     expect(() => {
-      dbInstance.db.prepare('SELECT 1;').get();
-    }).toThrow();
+      store.set('k1', { status: 'fulfilled', value: 'v1' });
+    }).toThrow(/database is not open/);
   });
 
   it('should checkpoint WAL on close or manual checkpoint call', () => {
@@ -326,7 +319,7 @@ describeSkip(envNodeVersion >= 24)('createDb file-backed persistence & self-heal
     };
     const dbInstance = createDb(`${testDir}/`, customOptions);
 
-    expect(dbInstance.db.isOpen).toBe(true);
+    expect(dbInstance.pruneExpired()).toBe(0);
     expect(existsSync(join(testDir, 'custom-forwarded.db'))).toBe(true);
     dbInstance.close();
   });
@@ -350,7 +343,6 @@ describeSkip(envNodeVersion >= 24)('createDb file-backed persistence & self-heal
     const dbInstance = createDb(dbFile);
 
     expect(dbInstance).toBeDefined();
-    expect(dbInstance.db.isOpen).toBe(true);
 
     const quarantineFiles = readdirSync(testDir).filter(fileName => fileName.includes('.corrupt.'));
 
@@ -376,7 +368,7 @@ describeSkip(envNodeVersion >= 24)('createDb file-backed persistence & self-heal
     writeFileSync(`${dbFile}-wal`, 'ORPHAN_WAL');
     writeFileSync(`${dbFile}-shm`, 'ORPHAN_SHM');
 
-    expect(dbInstance.db.isOpen).toBe(true);
+    expect(dbInstance.pruneExpired()).toBe(0);
     expect(existsSync(dbFile)).toBe(true);
     expect(readFileSync(`${dbFile}-wal`, 'utf8')).not.toBe('ORPHAN_WAL');
 
@@ -418,7 +410,7 @@ describeSkip(envNodeVersion >= 24)('createDb file-backed persistence & self-heal
     const dbInstance = createDb(dbFile);
 
     expect(dbInstance).toBeDefined();
-    expect(dbInstance.db.isOpen).toBe(true);
+    expect(dbInstance.pruneExpired()).toBe(0);
 
     const quarantineFiles = readdirSync(testDir).filter(fileName => fileName.includes('schema_corrupt.db.corrupt.'));
 
@@ -562,12 +554,7 @@ describeSkip(envNodeVersion >= 24)('createDb memoSettledAdapter integration & co
     // Allow asynchronous storeQueue flush to SQLite
     await jest.advanceTimersByTimeAsync(0);
 
-    // Verify SQLite row was persisted
-    const row = dbInstance.db
-      .prepare('SELECT value, status FROM memo_cache WHERE namespace = ?')
-      .get('fetch_urls') as { value: string; status: string } | undefined;
-
-    expect(row?.status).toBe('fulfilled');
+    expect(Array.from(store1.entries?.() || [])[0]?.[1]).toEqual({ status: 'fulfilled', value: 'content for https://example.com/api/v1', isPromise: true });
     dbInstance.close();
 
     // Session 2: Cold boot restart with separate DB and memo instance
@@ -634,13 +621,14 @@ describeSkip(envNodeVersion >= 24)('createDb.memo', () => {
 
   it('should evict entries from memo cache when clear() is called without forcibly closing open connections', () => {
     const db = createDb.memo(':memory:');
+    const store = db.memoStore<string>('evict_ns');
 
-    expect(db.db.isOpen).toBe(true);
+    store.set('k1', { status: 'fulfilled', value: 'v1' });
 
     createDb.memo.clear();
 
     // Existing consumer's instance remains open
-    expect(db.db.isOpen).toBe(true);
+    expect(store.get('k1')).toEqual({ status: 'fulfilled', value: 'v1' });
 
     // Subsequent call returns a fresh instance
     const nextDb = createDb.memo(':memory:');
@@ -653,8 +641,9 @@ describeSkip(envNodeVersion >= 24)('createDb.memo', () => {
 
   it('should close evicted DbInstance via onCacheRollout when cacheLimit is exceeded', () => {
     const db = createDb.memo(':memory:');
+    const store = db.memoStore<string>('rollout_ns');
 
-    expect(db.db.isOpen).toBe(true);
+    store.set('k1', { status: 'fulfilled', value: 'v1' });
 
     const nextDb = createDb.memo(':memory:', {
       ...getDbOptions(),
@@ -662,8 +651,8 @@ describeSkip(envNodeVersion >= 24)('createDb.memo', () => {
     });
 
     expect(nextDb).not.toBe(db);
-    expect(db.db.isOpen).toBe(false);
-    expect(nextDb.db.isOpen).toBe(true);
+    expect(() => store.set('k2', { status: 'fulfilled', value: 'v2' })).toThrow(/database is not open/);
+    expect(nextDb.pruneExpired()).toBe(0);
 
     nextDb.close();
   });
@@ -674,44 +663,42 @@ describeSkip(envNodeVersion >= 24)('useDb', () => {
     createDb.memo.clear();
   });
 
-  it('should resolve the shared memoized DatabaseSync instance and rebind memoStore across restarts', () => {
+  it('should resolve the shared memoized DbInstance and return a fresh instance after restart', () => {
     const dbOptions = { ...getDbOptions(), enabled: true, dbPath: ':memory:' };
     const db1 = useDb(dbOptions);
     const db2 = useDb(dbOptions);
     const store = db1.memoStore<string>('restart_ns');
 
-    expect(db1.db).toBe(db2.db);
-    expect(db1.db.isOpen).toBe(true);
+    expect(db1).toBe(db2);
 
     store.set('k1', { status: 'fulfilled', value: 'v1' });
-    expect(store.get('k1')).toEqual({ status: 'fulfilled', value: 'v1' });
+    expect(db2.memoStore<string>('restart_ns').get('k1')).toEqual({ status: 'fulfilled', value: 'v1' });
 
     // Simulate server shutdown closing DB and clearing createDb.memo
-    const firstRawDb = db1.db;
-
     db1.close();
     createDb.memo.clear();
-    expect(firstRawDb.isOpen).toBe(false);
 
-    // Next operation on existing store dynamically resolves a fresh DB instance
-    store.set('k2', { status: 'fulfilled', value: 'v2' });
-    expect(db1.db).not.toBe(firstRawDb);
-    expect(db1.db.isOpen).toBe(true);
-    expect(store.get('k2')).toEqual({ status: 'fulfilled', value: 'v2' });
+    // Subsequent useDb call resolves a fresh DB instance
+    const db3 = useDb(dbOptions);
+    const nextStore = db3.memoStore<string>('restart_ns');
 
-    db1.close();
+    expect(db3).not.toBe(db1);
+    expect(nextStore.get('k1')).toBeUndefined();
+    nextStore.set('k2', { status: 'fulfilled', value: 'v2' });
+    expect(nextStore.get('k2')).toEqual({ status: 'fulfilled', value: 'v2' });
+
+    db3.close();
   });
 
   it('should reject late access on the shared instance after close without clearing createDb.memo', () => {
     const dbOptions = { ...getDbOptions(), enabled: true, dbPath: ':memory:' };
     const db1 = useDb(dbOptions);
     const store = db1.memoStore<string>('late_ns');
-    const firstRawDb = db1.db;
 
     store.set('k1', { status: 'fulfilled', value: 'v1' });
-    firstRawDb.close();
+    db1.close();
 
     expect(() => store.set('k2', { status: 'fulfilled', value: 'v2' })).toThrow(/database is not open/);
-    expect(createDb.memo(dbOptions.dbPath, dbOptions).db === undefined).toBe(false);
+    expect(useDb(dbOptions)).toBe(db1);
   });
 });

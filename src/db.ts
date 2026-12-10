@@ -24,7 +24,6 @@ import { type DbSession } from './options.defaults';
  * SQLite database instance manager interface.
  */
 interface DbInstance {
-  readonly db: DatabaseSync;
   close(): void;
   checkpoint(): void;
   pruneExpired(namespace?: string): number;
@@ -390,9 +389,6 @@ const createDb = (database: string = IN_MEMORY_DB, dbOptions: DbSession = getDbO
   };
 
   return {
-    get db() {
-      return ensureDb();
-    },
     checkpoint,
     pruneExpired,
     close(): void {
@@ -438,20 +434,8 @@ createDb.memo = memo(
  * @param {DbSession} [dbOptions] - Session-specific database options.
  * @returns Shared DbInstance for the current session.
  */
-const useDb = (dbOptions: DbSession = getDbOptions()): DbInstance => {
-  const getActiveInstance = () => createDb.memo(dbOptions.dbPath, dbOptions);
-
-  return {
-    get db() {
-      return getActiveInstance().db;
-    },
-    checkpoint: () => getActiveInstance().checkpoint(),
-    pruneExpired: (namespace?: string) => getActiveInstance().pruneExpired(namespace),
-    close: () => getActiveInstance().close(),
-    memoStore: <V = unknown>(namespace: string, storeOptions?: DbMemoStoreOptions) =>
-      createDbMemoStore<V>(() => getActiveInstance().db, namespace, storeOptions)
-  };
-};
+const useDb = (dbOptions: DbSession = getDbOptions()): DbInstance =>
+  createDb.memo(dbOptions.dbPath, dbOptions);
 
 export {
   CORRUPT_DB_PATTERNS,
