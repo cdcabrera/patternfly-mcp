@@ -232,7 +232,7 @@ describe('main', () => {
         cacheDb: { ...DEFAULT_OPTIONS.cacheDb, enabled: true },
         nodeVersion: 22
       },
-      expectedContextMessage: 'Cache DB requires Node.js  >= 24',
+      expectedContextMessage: 'Cache DB requires Node.js >= 24',
       expectedErrorMessage: 'The MCP cache database option requires Node.js version 24 or higher.'
     }
   ])('should handle startup validation errors, $description', async ({ setup, options, expectedContextMessage, expectedErrorMessage }) => {

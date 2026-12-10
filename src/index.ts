@@ -260,7 +260,7 @@ const main = async (
     return await runWithSession(session, async () => {
       if (mergedOptions.cacheDb.enabled && mergedOptions.nodeVersion < 24) {
         processExit(
-          'Cache DB requires Node.js  >= 24',
+          'Cache DB requires Node.js >= 24',
           new Error('The MCP cache database option requires Node.js version 24 or higher.')
         );
       }
