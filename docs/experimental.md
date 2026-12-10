@@ -91,8 +91,6 @@ const server = await start({
 | `enabled` | `boolean` | `false`      | Enable SQLite caching. Must be a real boolean; any other value is treated as `false`.                                                                                                                                                     |
 | `dbPath`  | `string`  | `':memory:'` | Filesystem path to the database or `':memory:'`. Whitespace is trimmed; an empty value falls back to `':memory:'`. When a directory path is provided (ending in `/` or resolving to an existing folder), `pfmcp.db` is created inside it. |
 
-> **Note**: SQLite tuning values (default filename `pfmcp.db`, busy timeout `5000` ms) are internal and are not user-configurable via the CLI or programmatic options. Values supplied for them are ignored.
-
 #### Corrupt database recovery
 
 On startup the server verifies the cache database (`PRAGMA quick_check`, foreign keys, and a scan for unexpected triggers or views). If the file at `dbPath` is a SQLite database that fails these checks, it is quarantined and regenerated:
