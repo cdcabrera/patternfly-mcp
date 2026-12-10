@@ -54,7 +54,8 @@ describe('setOptions', () => {
         enabled: 'true',
         dbPath: '  ./cache/  ',
         dbDefaultFilename: 'evil.db',
-        busyTimeoutMs: '5000; PRAGMA trusted_schema = ON'
+        busyTimeoutMs: '5000; PRAGMA trusted_schema = ON',
+        maxSizeBytes: 1024
       }
     } as any);
 

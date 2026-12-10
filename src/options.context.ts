@@ -153,7 +153,10 @@ const setOptions = (
     cacheDb: {
       ...DEFAULT_OPTIONS.cacheDb,
       enabled: baseCacheDb.enabled === true,
-      dbPath: typeof baseCacheDb.dbPath === 'string' && baseCacheDb.dbPath.trim() ? baseCacheDb.dbPath.trim() : DEFAULT_OPTIONS.cacheDb.dbPath
+      dbPath: (typeof baseCacheDb.dbPath === 'string' && baseCacheDb.dbPath.trim()) || DEFAULT_OPTIONS.cacheDb.dbPath,
+      dbDefaultFilename: DEFAULT_OPTIONS.cacheDb.dbDefaultFilename,
+      busyTimeoutMs: DEFAULT_OPTIONS.cacheDb.busyTimeoutMs,
+      maxSizeBytes: DEFAULT_OPTIONS.cacheDb.maxSizeBytes
     }
   };
 
