@@ -669,14 +669,14 @@ describe('isDeepEqual', () => {
     },
     {
       description: 'identical plain objects',
-      value: { enabled: false, dbPath: ':memory:' },
-      compare: { enabled: false, dbPath: ':memory:' },
+      value: { dbPath: ':memory:' },
+      compare: { dbPath: ':memory:' },
       expected: true
     },
     {
       description: 'different plain objects',
-      value: { enabled: true, dbPath: ':memory:' },
-      compare: { enabled: false, dbPath: ':memory:' },
+      value: { dbPath: ':memory:' },
+      compare: { dbPath: './mock/db/path.db' },
       expected: false
     }
   ])('should compare values deeply, $description', ({ value, compare, expected }) => {

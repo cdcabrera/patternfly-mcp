@@ -278,7 +278,7 @@ describe('runServer', () => {
     const options = setOptions({
       cacheDb: {
         ...DEFAULT_OPTIONS.cacheDb,
-        enabled: true,
+        isCacheDb: true,
         dbPath: ':memory:'
       }
     } as any);

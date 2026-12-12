@@ -335,17 +335,18 @@ describe('parseProgrammaticOptions', () => {
     },
     {
       description: 'ignores direct cacheDb key registered as experimental',
-      input: { cacheDb: { enabled: true } },
-      expectedOptions: expect.not.objectContaining({ cacheDb: { enabled: true } }),
+      input: { isCacheDb: true },
+      expectedOptions: expect.not.objectContaining({ isCacheDb: true }),
       expectedExperimental: []
     },
     {
       description: 'maps experimentalCacheDb programmatic option when registered',
-      input: { experimentalCacheDb: { enabled: true, dbPath: '/custom/pfmcp.db' } },
+      input: { experimentalIsCacheDb: true, experimentalCacheDb: { dbPath: '/custom/pfmcp.db' } },
       expectedOptions: expect.objectContaining({
-        cacheDb: { enabled: true, dbPath: '/custom/pfmcp.db' }
+        isCacheDb: true,
+        cacheDb: { dbPath: '/custom/pfmcp.db' }
       }),
-      expectedExperimental: ['cacheDb']
+      expectedExperimental: ['isCacheDb', 'cacheDb']
     },
     {
       description: 'removes experimental-prefixed keys that are not registered',

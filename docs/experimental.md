@@ -22,11 +22,11 @@ Using an experimental flag without the `experimental` prefix (CLI or programmati
 
 ## Index
 
-| Internal name       | CLI flag                                  | Programmatic option             | Value type                               |
-|---------------------|-------------------------------------------|---------------------------------|------------------------------------------|
-| `cacheDb`           | `--experimental-cache-db [optional path]` | `experimentalCacheDb`           | `{ enabled?: boolean; dbPath?: string }` |
-| `client`            | `--experimental-client`                   | `experimentalClient`            | `boolean`                                |
-| `contextManagement` | `--experimental-context-management`       | `experimentalContextManagement` | `boolean`                                |
+| Internal name       | CLI flag                                     | Programmatic option             | Value type                             |
+|---------------------|----------------------------------------------|---------------------------------|----------------------------------------|
+| `cacheDb`           | `--experimental-cache-db [optional path]`    | `experimentalCacheDb`           | `boolean` or/and `{ dbPath?: string }` |
+| `client`            | `--experimental-client`                      | `experimentalClient`            | `boolean`                              |
+| `contextManagement` | `--experimental-context-management`          | `experimentalContextManagement` | `boolean`                              |
 
 ---
 
