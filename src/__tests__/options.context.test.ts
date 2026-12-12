@@ -25,17 +25,17 @@ describe('setOptions', () => {
     expect(options.experimental).toContain('pluginIsolation');
   });
 
-  it('should populate the experimental array when cacheDb is enabled', () => {
+  it('should populate the experimental confirmation array when cacheDb is enabled', () => {
     const options = setOptions({
       isCacheDb: true,
       cacheDb: { ...DEFAULT_OPTIONS.cacheDb, dbPath: './mock/db.db' },
       experimental: ['isCacheDb', 'cacheDb']
     });
 
-    expect(options.experimental).toEqual(['isCacheDb', 'cacheDb']);
+    expect(options.experimental).toEqual(['cacheDb']);
   });
 
-  it('should not populate the experimental array when settings with plain objects contain a disabled feature', () => {
+  it('should not populate the experimental confirmation array when settings with plain objects contain a disabled feature', () => {
     const options = setOptions({
       isCacheDb: false,
       cacheDb: { ...DEFAULT_OPTIONS.cacheDb, dbPath: './mock/db.db' },

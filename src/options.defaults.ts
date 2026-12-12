@@ -18,7 +18,8 @@ import { getNodeMajorVersion } from './options.helpers';
  * @property contextUrl - Current working directory URL.
  * @property docsPaths - List of allowed local documentation directories handled by `docsPathSlug`
  * @property docsPathSlug - Local docs slug. Used for resolving local stored documentation.
- * @property experimental - Used experimental options list.
+ * @property experimental - Used experimental options list. Internal, not user-configurable; intended only
+ *     for visual confirmation (e.g., startup warnings and context resource display).
  * @property isCacheDb - Flag indicating whether the server is running the cache database.
  * @property isHttp - Flag indicating whether the server is running in HTTP mode.
  * @property {HttpOptions} http - HTTP server options.
