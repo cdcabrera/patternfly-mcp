@@ -341,6 +341,14 @@ describe('parseProgrammaticOptions', () => {
     },
     {
       description: 'maps experimentalCacheDb programmatic option when registered',
+      input: { experimentalIsCacheDb: true },
+      expectedOptions: expect.objectContaining({
+        isCacheDb: true
+      }),
+      expectedExperimental: ['isCacheDb']
+    },
+    {
+      description: 'maps experimentalCacheDb programmatic option when registered',
       input: { experimentalIsCacheDb: true, experimentalCacheDb: { dbPath: '/custom/pfmcp.db' } },
       expectedOptions: expect.objectContaining({
         isCacheDb: true,
