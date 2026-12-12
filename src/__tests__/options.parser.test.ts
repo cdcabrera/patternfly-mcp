@@ -59,7 +59,7 @@ describe('parseCliOptions', () => {
       description: 'with bare --cache-db flag when registered as experimental',
       args: ['node', 'script.js', '--cache-db'],
       expectedOptions: expect.objectContaining({
-        cacheDb: expect.objectContaining({ enabled: false })
+        isCacheDb: false
       })
     },
     {
@@ -239,7 +239,6 @@ describe('parseCliOptions', () => {
       args: ['node', 'cli', '--experimental-cache-db'],
       expectedOptions: expect.objectContaining({
         cacheDb: expect.objectContaining({
-          enabled: true,
           dbPath: ':memory:'
         })
       }),
@@ -250,7 +249,6 @@ describe('parseCliOptions', () => {
       args: ['node', 'cli', '--experimental-cache-db', './data/custom.db'],
       expectedOptions: expect.objectContaining({
         cacheDb: expect.objectContaining({
-          enabled: true,
           dbPath: './data/custom.db'
         })
       }),

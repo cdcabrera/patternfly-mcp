@@ -181,11 +181,13 @@ describe('main', () => {
     {
       description: 'allows startup when cacheDb is enabled on Node version >= 24',
       options: {
-        cacheDb: { ...DEFAULT_OPTIONS.cacheDb, enabled: true },
+        isCacheDb: true,
+        cacheDb: { ...DEFAULT_OPTIONS.cacheDb },
         nodeVersion: 24
       },
       expectedServerOptions: {
-        cacheDb: expect.objectContaining({ enabled: true })
+        isCacheDb: true,
+        cacheDb: expect.objectContaining({ dbPath: ':memory:' })
       }
     }
   ])('should allow startup, $description', async ({ options, expectedServerOptions }) => {
@@ -229,7 +231,8 @@ describe('main', () => {
     {
       description: 'cacheDb when enabled on Node version < 24',
       options: {
-        cacheDb: { ...DEFAULT_OPTIONS.cacheDb, enabled: true },
+        isCacheDb: true,
+        cacheDb: { ...DEFAULT_OPTIONS.cacheDb },
         nodeVersion: 22
       },
       expectedContextMessage: 'Cache DB requires Node.js >= 24',

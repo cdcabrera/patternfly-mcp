@@ -46,7 +46,7 @@ Enables SQLite-backed caching (in-memory or disk-backed) for remote network docu
 
 ### CLI
 
-`--experimental-cache-db` accepts either a boolean flag (enabling in-memory storage) or an optional path pointing to a directory or a specific database file:
+Use the `--experimental-cache-db` flag to enable in-memory storage **OR** to enable and provide an optional path pointing to a directory or a specific database file:
 
 ```bash
 # 1. Boolean flag (in-memory cache, non-persistent across restarts)
@@ -70,15 +70,13 @@ import { start } from '@patternfly/patternfly-mcp';
 
 // Enable with defaults (in-memory SQLite cache)
 const server = await start({
-  experimentalCacheDb: {
-    enabled: true
-  }
+  experimentalIsCacheDb: true
 });
 
 // Enable with custom persistent database path and options
 const server = await start({
+  experimentalIsCacheDb: true,
   experimentalCacheDb: {
-    enabled: true,
     dbPath: '/Users/username/.cache/patternfly-mcp/pfmcp.db'
   }
 });
@@ -86,10 +84,10 @@ const server = await start({
 
 #### Options
 
-| Option    | Type      | Default      | Description                                                                                                                                                                                                                               |
-|-----------|-----------|--------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `enabled` | `boolean` | `false`      | Enable SQLite caching. Must be a real boolean; any other value is treated as `false`.                                                                                                                                                     |
-| `dbPath`  | `string`  | `':memory:'` | Filesystem path to the database or `':memory:'`. Whitespace is trimmed; an empty value falls back to `':memory:'`. When a directory path is provided (ending in `/` or resolving to an existing folder), `pfmcp.db` is created inside it. |
+| Option                       | Type      | Default      | Description                                                                                                                                                                                                                               |
+|------------------------------|-----------|--------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `experimentalIsCacheDb`      | `boolean` | `false`      | Enable SQLite caching. Must be a boolean.                                                                                                                                                                                                 |
+| `experimentalCacheDb.dbPath` | `string`  | `':memory:'` | Filesystem path to the database or `':memory:'`. Whitespace is trimmed; an empty value falls back to `':memory:'`. When a directory path is provided (ending in `/` or resolving to an existing folder), `pfmcp.db` is created inside it. |
 
 #### Corrupt database recovery
 

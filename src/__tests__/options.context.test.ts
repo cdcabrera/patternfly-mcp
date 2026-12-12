@@ -27,20 +27,22 @@ describe('setOptions', () => {
 
   it('should populate the experimental array when cacheDb is enabled', () => {
     const options = setOptions({
-      cacheDb: { ...DEFAULT_OPTIONS.cacheDb, enabled: true },
-      experimental: ['cacheDb']
+      isCacheDb: true,
+      cacheDb: { ...DEFAULT_OPTIONS.cacheDb },
+      experimental: ['isCacheDb']
     });
 
-    expect(options.experimental).toContain('cacheDb');
+    expect(options.experimental).toContain('isCacheDb');
   });
 
   it('should not populate the experimental array when settings with plain objects contain a disabled feature', () => {
     const options = setOptions({
-      cacheDb: { ...DEFAULT_OPTIONS.cacheDb, enabled: false },
+      isCacheDb: false,
+      cacheDb: { ...DEFAULT_OPTIONS.cacheDb },
       experimental: ['cacheDb']
     });
 
-    expect(options.experimental).not.toContain('cacheDb');
+    expect(options.experimental).not.toContain('isCacheDb');
   });
 
   it('should not populate the experimental array when options match defaults', () => {
@@ -59,20 +61,14 @@ describe('setOptions', () => {
       resourceMemoOptions: 'gotcha',
       toolMemoOptions: 'really?',
       pluginIsolation: 'fun',
-      cacheDb: {
-        enabled: 'true',
-        dbPath: '  ./cache/  ',
-        dbDefaultFilename: 'evil.db',
-        busyTimeoutMs: '5000; PRAGMA trusted_schema = ON',
-        maxSizeBytes: 1024
-      }
+      cacheDb: 'lorem'
     } as any);
 
     expect(updatedOptions.logging.protocol).toBe(DEFAULT_OPTIONS.logging.protocol);
     expect(updatedOptions.resourceMemoOptions?.readFile?.expire).toBe(DEFAULT_OPTIONS.resourceMemoOptions?.readFile?.expire);
     expect(updatedOptions.toolMemoOptions?.usePatternFlyDocs?.expire).toBe(DEFAULT_OPTIONS.toolMemoOptions?.usePatternFlyDocs?.expire);
     expect(updatedOptions.pluginIsolation).toBe(DEFAULT_OPTIONS.pluginIsolation);
-    expect(updatedOptions.cacheDb).toEqual({ ...DEFAULT_OPTIONS.cacheDb, enabled: false, dbPath: './cache/' });
+    expect(updatedOptions.cacheDb).toEqual({ ...DEFAULT_OPTIONS.cacheDb, dbPath: ':memory:' });
   });
 
   it('should ignore null/invalid nested overrides safely', () => {
@@ -130,6 +126,7 @@ describe('apply context options', () => {
 
     expect(dbOptions).toEqual({
       ...DEFAULT_OPTIONS.cacheDb,
+      isCacheDb: false,
       sessionId: session.sessionId
     });
   });

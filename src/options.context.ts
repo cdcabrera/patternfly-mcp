@@ -158,11 +158,7 @@ const setOptions = (
     client: baseMode === 'cli' ? base.client : false,
     cacheDb: {
       ...DEFAULT_OPTIONS.cacheDb,
-      enabled: baseCacheDb.enabled === true,
-      dbPath: (typeof baseCacheDb.dbPath === 'string' && baseCacheDb.dbPath.trim()) || DEFAULT_OPTIONS.cacheDb.dbPath,
-      dbDefaultFilename: DEFAULT_OPTIONS.cacheDb.dbDefaultFilename,
-      busyTimeoutMs: DEFAULT_OPTIONS.cacheDb.busyTimeoutMs,
-      maxSizeBytes: DEFAULT_OPTIONS.cacheDb.maxSizeBytes
+      dbPath: (typeof baseCacheDb.dbPath === 'string' && baseCacheDb.dbPath.trim()) || DEFAULT_OPTIONS.cacheDb.dbPath
     }
   };
 
@@ -232,10 +228,11 @@ const getStatsOptions = (options = getSessionOptions()): StatsSession => {
  * @returns {DbSession} Db options from context.
  */
 const getDbOptions = (options = getSessionOptions()): DbSession => {
-  const { cacheDb: base } = getOptions();
+  const { isCacheDb, cacheDb: base } = getOptions();
 
   return {
     ...base,
+    isCacheDb,
     sessionId: options.sessionId
   };
 };
