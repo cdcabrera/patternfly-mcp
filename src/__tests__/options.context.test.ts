@@ -28,21 +28,21 @@ describe('setOptions', () => {
   it('should populate the experimental array when cacheDb is enabled', () => {
     const options = setOptions({
       isCacheDb: true,
-      cacheDb: { ...DEFAULT_OPTIONS.cacheDb },
-      experimental: ['isCacheDb']
+      cacheDb: { ...DEFAULT_OPTIONS.cacheDb, dbPath: './mock/db.db' },
+      experimental: ['isCacheDb', 'cacheDb']
     });
 
-    expect(options.experimental).toContain('isCacheDb');
+    expect(options.experimental).toEqual(['isCacheDb', 'cacheDb']);
   });
 
   it('should not populate the experimental array when settings with plain objects contain a disabled feature', () => {
     const options = setOptions({
       isCacheDb: false,
-      cacheDb: { ...DEFAULT_OPTIONS.cacheDb },
-      experimental: ['cacheDb']
+      cacheDb: { ...DEFAULT_OPTIONS.cacheDb, dbPath: './mock/db.db' },
+      experimental: ['isCacheDb', 'cacheDb']
     });
 
-    expect(options.experimental).not.toContain('isCacheDb');
+    expect(options.experimental).toEqual([]);
   });
 
   it('should not populate the experimental array when options match defaults', () => {

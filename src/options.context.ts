@@ -130,9 +130,12 @@ const setOptions = (
 
   assertProtocol(base.whitelist.urls, base.whitelist.protocols);
 
-  const baseCacheDb = isPlainObject(base.cacheDb) ? base.cacheDb : DEFAULT_OPTIONS.cacheDb;
+  const baseCacheDb = isPlainObject(base.cacheDb) && base.isCacheDb === true ? base.cacheDb : DEFAULT_OPTIONS.cacheDb;
   const baseLogging = isPlainObject(base.logging) ? base.logging : DEFAULT_OPTIONS.logging;
   const basePluginIsolation = PLUGIN_ISOLATION.includes(base.pluginIsolation) ? base.pluginIsolation : DEFAULT_OPTIONS.pluginIsolation;
+
+  // Make sure to reset nested objects that have a correlating `boolean` for activation
+  base.cacheDb = baseCacheDb;
 
   const baseExperimental = base.experimental.filter(
     option => experimentalOptions.has(option as ExperimentalOptionKey) &&
@@ -158,7 +161,7 @@ const setOptions = (
     client: baseMode === 'cli' ? base.client : false,
     cacheDb: {
       ...DEFAULT_OPTIONS.cacheDb,
-      dbPath: (typeof baseCacheDb.dbPath === 'string' && baseCacheDb.dbPath.trim()) || DEFAULT_OPTIONS.cacheDb.dbPath
+      dbPath: (base.isCacheDb && typeof baseCacheDb.dbPath === 'string' && baseCacheDb.dbPath.trim()) || DEFAULT_OPTIONS.cacheDb.dbPath
     }
   };
 
