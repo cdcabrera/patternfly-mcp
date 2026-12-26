@@ -18,7 +18,7 @@ import {
  * Isolation options for a spawned child process.
  *
  * @property mode - 'strict' enables Node permission model; 'none' disables it.
- * @property nodeVersion - Detected Node major version (selects the permission flag).
+ * @property nodeVersion - Detected Node major version.
  * @property fsReadAllowlist - Directories to allow read access under strict mode.
  */
 type IsolationOptions = {
@@ -105,14 +105,14 @@ const resolveEntry = ({ importSpecifier, entry, label = 'child process' }: Spawn
  * @returns Array of Node CLI args.
  */
 const buildIsolationArgs = (entry: string, isolation: IsolationOptions = {}): string[] => {
-  const { mode, nodeVersion = 0, fsReadAllowlist = [] } = isolation;
+  const { mode, fsReadAllowlist = [] } = isolation;
 
   if (mode !== 'strict') {
     return [];
   }
 
-  // Node 24+ moves to using the "--permission" flag instead of "--experimental-permission"
-  const permissionFlag = nodeVersion >= 24 ? '--permission' : '--experimental-permission';
+  // Node 24+ uses the "--permission" flag.
+  const permissionFlag = '--permission';
   const nodeArgs: string[] = [permissionFlag];
 
   const allowSet = new Set<string>(fsReadAllowlist);

@@ -455,7 +455,7 @@ const MODE_OPTIONS: ModeOptions = {
  * @note Currently hardcoded due to potential differences in Node.js
  * versions. Review populating this from the `package.json` engine.
  */
-const NODE_VERSION_PREFERRED = 22;
+const NODE_VERSION_PREFERRED = 24;
 
 /**
  * Default plugin host options.

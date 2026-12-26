@@ -222,6 +222,6 @@ describe('Persistent Cache DB (--experimental-cache-db)', () => {
     });
 
     expect(exitCode).toBe(1);
-    expect(stderr).toContain('The MCP cache database option requires Node.js version 24 or higher');
+    expect(stderr).toContain('Node.js version 22 found but 24 or higher is required');
   });
 });

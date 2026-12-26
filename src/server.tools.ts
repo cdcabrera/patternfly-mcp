@@ -206,7 +206,6 @@ const debugChild = (child: ChildProcess, { sessionId } = getSessionOptions()) =>
  * Spawn the Tools Host (child process), load external tools, and return a host handle.
  *
  * - See `package.json` import path for entry parameter.
- * - Requires Node ≥ 22 for process isolation flags.
  * - Attaches a stderr reader for debugging if protocol logging is enabled.
  * - Returns descriptors from `tools/list` and an IPC-capable child.
  *
@@ -374,8 +373,8 @@ const sendToolsHostShutdown = async (
  * Compose built-in tool creators with any externally loaded creators.
  *
  * - Node.js version policy:
- *    - Node >= 22, external plugins are executed out-of-process via a Tools Host.
- *    - Node < 22, externals are skipped with a warning and only built-ins are returned.
+ *    - Node >= 24, external plugins are executed out-of-process via a Tools Host.
+ *    - Node < 24, externals are skipped with a warning and only built-ins are returned.
  * - Registry is self-correcting for preload or midrun crashes without changing normal shutdown
  *
  * @param builtinCreators - Built-in tool creators
@@ -437,8 +436,8 @@ const composeTools = async (
     return toolCreators;
   }
 
-  if (!nodeVersion || nodeVersion < 22) {
-    log.warn('External tool plugins require Node >= 22; skipping file-based tools.');
+  if (!nodeVersion || nodeVersion < 24) {
+    log.warn('External tool plugins require Node >= 24; skipping file-based tools.');
 
     return toolCreators;
   }

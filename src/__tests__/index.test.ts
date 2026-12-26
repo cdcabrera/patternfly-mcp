@@ -227,16 +227,6 @@ describe('main', () => {
       },
       expectedContextMessage: 'MCP client environment error, failed to start server:',
       expectedErrorMessage: 'The MCP client option cannot be combined with HTTP transport.'
-    },
-    {
-      description: 'cacheDb when enabled on Node version < 24',
-      options: {
-        isCacheDb: true,
-        cacheDb: { ...DEFAULT_OPTIONS.cacheDb },
-        nodeVersion: 22
-      },
-      expectedContextMessage: 'Cache DB requires Node.js >= 24',
-      expectedErrorMessage: 'The MCP cache database option requires Node.js version 24 or higher.'
     }
   ])('should handle startup validation errors, $description', async ({ setup, options, expectedContextMessage, expectedErrorMessage }) => {
     setup?.();

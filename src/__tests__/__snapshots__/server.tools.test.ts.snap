@@ -16,8 +16,12 @@ exports[`composeTools should attempt to setup creators, file package creators 1`
 
 exports[`composeTools should attempt to setup creators, file package creators, Node.js 22 1`] = `
 {
-  "log": [],
-  "toolsCount": 5,
+  "log": [
+    [
+      "External tool plugins require Node >= 24; skipping file-based tools.",
+    ],
+  ],
+  "toolsCount": 3,
 }
 `;
 
@@ -32,7 +36,7 @@ exports[`composeTools should attempt to setup creators, file package creators, N
 {
   "log": [
     [
-      "External tool plugins require Node >= 22; skipping file-based tools.",
+      "External tool plugins require Node >= 24; skipping file-based tools.",
     ],
   ],
   "toolsCount": 3,
@@ -71,21 +75,18 @@ exports[`composeTools should attempt to setup creators, inline and file package 
 }
 `;
 
-exports[`composeTools should attempt to setup creators, inline and file package creators, duplicates 1`] = `
+exports[`composeTools should attempt to setup creators, inline and file package creators, duplicates, Node.js 22 1`] = `
 {
   "log": [
     [
-      "Skipping tool plugin "@patternfly/tools" – name already used by built-in/inline tool.",
-    ],
-    [
-      "Skipping tool plugin "DOLOR   " – name already used by built-in/inline tool.",
+      "External tool plugins require Node >= 24; skipping file-based tools.",
     ],
   ],
-  "toolsCount": 6,
+  "toolsCount": 5,
 }
 `;
 
-exports[`composeTools should attempt to setup creators, inline and file package creators, duplicates, Node.js 22 1`] = `
+exports[`composeTools should attempt to setup creators, inline and file package creators, duplicates, Node.js 24 1`] = `
 {
   "log": [
     [
@@ -565,21 +566,6 @@ exports[`spawnToolsHost attempt to spawn the Tools Host, with no pluginIsolation
 }
 `;
 
-exports[`spawnToolsHost attempt to spawn the Tools Host, with strict pluginIsolation, node 22: spawn 1`] = `
-{
-  "spawnConfig": {
-    "enableStderrDebug": [Function],
-    "importSpecifier": "#toolsHost",
-    "isolation": {
-      "fsReadAllowlist": [],
-      "mode": "strict",
-      "nodeVersion": 22,
-    },
-    "label": "Tools Host",
-  },
-}
-`;
-
 exports[`spawnToolsHost attempt to spawn the Tools Host, with strict pluginIsolation, node 24: spawn 1`] = `
 {
   "spawnConfig": {
@@ -595,7 +581,22 @@ exports[`spawnToolsHost attempt to spawn the Tools Host, with strict pluginIsola
 }
 `;
 
-exports[`spawnToolsHost attempt to spawn the Tools Host, with undefined pluginIsolation, node 22: spawn 1`] = `
+exports[`spawnToolsHost attempt to spawn the Tools Host, with strict pluginIsolation, node 26: spawn 1`] = `
+{
+  "spawnConfig": {
+    "enableStderrDebug": [Function],
+    "importSpecifier": "#toolsHost",
+    "isolation": {
+      "fsReadAllowlist": [],
+      "mode": "strict",
+      "nodeVersion": 26,
+    },
+    "label": "Tools Host",
+  },
+}
+`;
+
+exports[`spawnToolsHost attempt to spawn the Tools Host, with undefined pluginIsolation, node 24: spawn 1`] = `
 {
   "spawnConfig": {
     "enableStderrDebug": [Function],
@@ -603,7 +604,7 @@ exports[`spawnToolsHost attempt to spawn the Tools Host, with undefined pluginIs
     "isolation": {
       "fsReadAllowlist": [],
       "mode": "none",
-      "nodeVersion": 22,
+      "nodeVersion": 24,
     },
     "label": "Tools Host",
   },

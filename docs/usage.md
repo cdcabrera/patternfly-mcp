@@ -123,10 +123,26 @@ Depending on your environment, you may have to delay updating to the minimum Nod
 
 #### When to choose `@latest` or a pinned version for configuration
 
-| Node.js version | Package spec                        | Feature notes                                                                                                      |
-|-----------------|-------------------------------------|--------------------------------------------------------------------------------------------------------------------|
-| **>=22**        | `@patternfly/patternfly-mcp@latest` | Newest PatternFly features and rules. Includes **enhanced security isolation** for custom tool plugins.            |
-| **>=20**        | `@patternfly/patternfly-mcp@1.1.0`  | Standard features and rules. Lacks **custom tool plugins**; compatible with all default PatternFly configurations. |
+| Node.js version | Package spec                        | Package support / EOL (End Of Life) | Design system support | Feature notes                                                                                                                                |
+|-----------------|-------------------------------------|-------------------------------------|-----------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
+| **>=26**        | `@patternfly/patternfly-mcp@latest` | Active                              | Felt, PatternFly      | Latest features, rules, resource caching, and process isolation for external plugins.                                                        |
+| **>=24**        | `@patternfly/patternfly-mcp@latest` | Active - EOL April 2027             | Felt, PatternFly      | Support ends in `3.x` release cycle. Up to 2027 features, rules, and stabilized experimental features.                                       |
+| **>=22**        | `@patternfly/patternfly-mcp@2.8.0`  | EOL January 2027                    | PatternFly            | Support ends in `2.x` release cycle. Up to 2026 features, rules, and expanded experimental features.                                         |
+| **>=20**        | `@patternfly/patternfly-mcp@1.1.0`  | EOL June 2026                       | PatternFly            | Legacy `1.x` release cycle. Standard features and rules. Lacks **custom tool plugins**; compatible with all basic PatternFly configurations. |
+
+##### Node.js 22 compatible pin
+
+```json
+{
+  "mcpServers": {
+    "patternfly-mcp": {
+      "command": "npx",
+      "args": ["-y", "@patternfly/patternfly-mcp@2.8.0"],
+      "description": "PatternFly rules and documentation (Node.js 22 compatible)"
+    }
+  }
+}
+```
 
 ##### Node.js 20 compatible pin
 
@@ -401,13 +417,13 @@ These are **first-step checks** for common setup problems, not full diagnostics.
 > **Agents**: PatternFly MCP server information is available internally through the `patternfly://context` MCP resource.
 
 ### 1. Verify Node.js version
-The PatternFly MCP server requires **Node.js 22 or higher**.
+The PatternFly MCP server requires **Node.js 24 or higher**.
 
 - **How to check**:
   - **macOS/Linux**: Open **Terminal** and type `node -v`.
   - **Windows**: Open **PowerShell** or **Command Prompt** and type `node -v`.
-- **Requirement**: You should see a version starting with `v22`, or higher.
-- **Solution**: If your version is lower than 22, please download and install the latest "LTS" (Long Term Support) version from [nodejs.org](https://nodejs.org/).
+- **Requirement**: You should see a version starting with `v24`, or higher.
+- **Solution**: If your version is lower than 24, please download and install the latest "LTS" (Long Term Support) version from [nodejs.org](https://nodejs.org/).
 
 > **Unable to update your Node.js version?** [See pinned configuration examples for earlier Node.js versions.](#pinned-mcp-package-version)
 

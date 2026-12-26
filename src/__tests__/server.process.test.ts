@@ -57,8 +57,8 @@ describe('resolveEntry', () => {
 describe('buildIsolationArgs', () => {
   it.each([
     { description: 'non-strict yields no args', isolation: { mode: 'none' as const }, expectFlag: undefined },
-    { description: 'node 22 uses experimental flag', isolation: { mode: 'strict' as const, nodeVersion: 22 }, expectFlag: '--experimental-permission' },
-    { description: 'node 24 uses permission flag', isolation: { mode: 'strict' as const, nodeVersion: 24 }, expectFlag: '--permission' }
+    { description: 'strict mode uses permission flag', isolation: { mode: 'strict' as const, nodeVersion: 24 }, expectFlag: '--permission' },
+    { description: 'strict mode without explicit nodeVersion uses permission flag', isolation: { mode: 'strict' as const }, expectFlag: '--permission' }
   ])('$description', ({ isolation, expectFlag }) => {
     const args = buildIsolationArgs('/abs/dir/host.js', isolation);
 

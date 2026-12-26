@@ -250,12 +250,12 @@ describe('spawnToolsHost', () => {
 
   it.each([
     {
-      description: 'with undefined pluginIsolation, node 22',
-      options: { nodeVersion: 22, pluginIsolation: undefined }
+      description: 'with undefined pluginIsolation, node 24',
+      options: { nodeVersion: 24, pluginIsolation: undefined }
     },
     {
-      description: 'with strict pluginIsolation, node 22',
-      options: { nodeVersion: 22, pluginIsolation: 'strict' }
+      description: 'with strict pluginIsolation, node 26',
+      options: { nodeVersion: 26, pluginIsolation: 'strict' }
     },
     {
       description: 'with no pluginIsolation, node 24',
@@ -513,13 +513,13 @@ describe('composeTools', () => {
   it.each([
     {
       description: 'default package creators',
-      nodeVersion: 22,
+      nodeVersion: 24,
       modules: [],
       expectedModuleCount: 3
     },
     {
       description: 'invalid creator',
-      nodeVersion: 22,
+      nodeVersion: 24,
       modules: [
         { name: 'dolor', error: 'Creator error message' }
       ],
@@ -527,7 +527,7 @@ describe('composeTools', () => {
     },
     {
       description: 'inline creators',
-      nodeVersion: 22,
+      nodeVersion: 24,
       modules: [
         (() => {
           const testing = () => ['lorem', { description: 'lorem ipsum', inputSchema: { type: 'object', properties: {} } }, () => {}];
@@ -542,7 +542,7 @@ describe('composeTools', () => {
     },
     {
       description: 'inline creators, missing toolNames',
-      nodeVersion: 22,
+      nodeVersion: 24,
       modules: [
         () => ['lorem', { description: 'lorem ipsum', inputSchema: { type: 'object', properties: {} } }, () => {}],
         () => ['dolor', { description: 'sit amet', inputSchema: z.object({}) }, () => {}]
@@ -551,7 +551,7 @@ describe('composeTools', () => {
     },
     {
       description: 'inline duplicate creators',
-      nodeVersion: 22,
+      nodeVersion: 24,
       modules: [
         (() => {
           const testing = () => ['lorem', { description: 'lorem ipsum', inputSchema: { type: 'object', properties: {} } }, () => {}];
@@ -567,13 +567,13 @@ describe('composeTools', () => {
     },
     {
       description: 'file package creators',
-      nodeVersion: 22,
+      nodeVersion: 24,
       modules: ['file:///test/module.js', '@patternfly/tools'],
       expectedModuleCount: 5
     },
     {
       description: 'file package duplicate creators',
-      nodeVersion: 22,
+      nodeVersion: 24,
       modules: ['file:///test/module.js', '@patternfly/tools', '@patternfly/tools'],
       expectedModuleCount: 5
     },
@@ -581,7 +581,7 @@ describe('composeTools', () => {
       description: 'file package creators, Node.js 22',
       nodeVersion: 22,
       modules: ['file:///test/module.js', '@patternfly/tools'],
-      expectedModuleCount: 5
+      expectedModuleCount: 3
     },
     {
       description: 'file package creators, Node.js 24',
@@ -597,7 +597,7 @@ describe('composeTools', () => {
     },
     {
       description: 'inline and file package creators',
-      nodeVersion: 22,
+      nodeVersion: 24,
       modules: [
         (() => {
           const testing = () => ['lorem', { description: 'lorem ipsum', inputSchema: { type: 'object', properties: {} } }, () => {}];
@@ -614,7 +614,7 @@ describe('composeTools', () => {
     },
     {
       description: 'inline and file package creators duplicate builtin creators',
-      nodeVersion: 22,
+      nodeVersion: 24,
       modules: [
         ['loremIpsum', { description: 'lorem ipsum', inputSchema: z.object({}) }, () => {}],
         'dolorSitAmet'
@@ -622,7 +622,7 @@ describe('composeTools', () => {
       expectedModuleCount: 3
     },
     {
-      description: 'inline and file package creators, duplicates',
+      description: 'inline and file package creators, duplicates, Node.js 22',
       nodeVersion: 22,
       modules: [
         { name: '@patternfly/tools', description: 'lorem ipsum', inputSchema: {}, handler: () => {} },
@@ -631,11 +631,11 @@ describe('composeTools', () => {
         '@patternfly/tools',
         'DOLOR   '
       ],
-      expectedModuleCount: 6
+      expectedModuleCount: 5
     },
     {
-      description: 'inline and file package creators, duplicates, Node.js 22',
-      nodeVersion: 22,
+      description: 'inline and file package creators, duplicates, Node.js 24',
+      nodeVersion: 24,
       modules: [
         { name: '@patternfly/tools', description: 'lorem ipsum', inputSchema: {}, handler: () => {} },
         { name: 'dolor', description: 'sit amet', inputSchema: z.object({}), handler: () => {} },
@@ -709,7 +709,7 @@ describe('composeTools', () => {
     } as any);
 
     const defaultCreators: any[] = [loremIpsum, dolorSitAmet, consecteturAdipiscingElit];
-    const globalOptions: any = { toolModules: filePackageToolModules, nodeVersion: 22, contextUrl: 'file:///test/path', contextPath: '/test/path' };
+    const globalOptions: any = { toolModules: filePackageToolModules, nodeVersion: 24, contextUrl: 'file:///test/path', contextPath: '/test/path' };
     const sessionOptions: any = { sessionId };
 
     MockGetOptions.mockReturnValue(globalOptions);
@@ -735,7 +735,7 @@ describe('composeTools', () => {
     });
 
     const defaultCreators: any[] = [loremIpsum, dolorSitAmet, consecteturAdipiscingElit];
-    const globalOptions: any = { toolModules: filePackageToolModules, nodeVersion: 22, contextUrl: 'file:///test/path', contextPath: '/test/path' };
+    const globalOptions: any = { toolModules: filePackageToolModules, nodeVersion: 24, contextUrl: 'file:///test/path', contextPath: '/test/path' };
     const sessionOptions: any = { sessionId };
     const tools = await composeTools(defaultCreators, globalOptions, sessionOptions);
 

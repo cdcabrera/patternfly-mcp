@@ -258,13 +258,6 @@ const main = async (
 
     // Confirm client, start the server, apply session values, then apply merged options to ensure stable hashing.
     return await runWithSession(session, async () => {
-      if (mergedOptions.isCacheDb && mergedOptions.nodeVersion < 24) {
-        processExit(
-          'Cache DB requires Node.js >= 24',
-          new Error('The MCP cache database option requires Node.js version 24 or higher.')
-        );
-      }
-
       if (mergedOptions.client) {
         let clientError: Error | undefined;
 
