@@ -202,10 +202,9 @@ Deprecated APIs remain available through minor releases. **Removal is targeted f
 
 Current consumer deprecations:
 
-| Deprecated                          | Replacement (Use instead)          | Removal         |
-|-------------------------------------|------------------------------------|-----------------|
-| `createMcpTool` from the root entry | `@patternfly/patternfly-mcp/tools` | Planned **3.0** |
-| `CliOptions` type alias             | `PfMcpCliOptions`                  | Planned **3.0** |
+| Deprecated | Replacement (Use instead) | Removal |
+|------------|---------------------------|---------|
+| ---        | ---                       | ---     |
 
 ### Server instance
 

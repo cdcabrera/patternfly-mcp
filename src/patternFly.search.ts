@@ -80,8 +80,6 @@ interface SearchPatternFlyResult extends FuzzySearchResult, PatternFlyMcpResourc
  * @interface SearchPatternFlyResults
  *
  * @property isSearchWildCardAll - Whether the search query matched all components
- * @property {SearchPatternFlyResult | undefined} firstExactMatch - `@deprecated Unreliable when the query is a hash, URI, or
- *     path (compares name to the query string). Prefer exactMatches[0] or searchResults`.
  * @property {SearchPatternFlyResult[]} exactMatches - Exact matches within search results
  * @property {SearchPatternFlyResult[]} remainingMatches - Contrast to `exactMatches`, the remaining matches within search results
  * @property {SearchPatternFlyResult[]} searchResults - All search results, exact and remaining matches
@@ -90,8 +88,6 @@ interface SearchPatternFlyResult extends FuzzySearchResult, PatternFlyMcpResourc
  */
 interface SearchPatternFlyResults {
   isSearchWildCardAll: boolean;
-  // @deprecated Use exactMatches[0] or searchResults
-  firstExactMatch: SearchPatternFlyResult | undefined;
   exactMatches: SearchPatternFlyResult[];
   remainingMatches: SearchPatternFlyResult[];
   searchResults: SearchPatternFlyResult[];
@@ -562,7 +558,6 @@ dynamicFilterPatternFly.memo = memo(dynamicFilterPatternFly, {
  * @param [settings.maxResults] - Maximum number of results to return. Defaults to `10`.
  * @returns Object containing search results and matched URLs
  *   - `isSearchWildCardAll`: Whether the search query matched all resources
- *   - `firstExactMatch`: `@deprecated` See {@link SearchPatternFlyResults#exactMatches} Exact-ranked result
  *   - `exactMatches`: Exact matches within search results
  *   - `remainingMatches`: Contrast to `exactMatches`, the remaining matches within search results
  *   - `searchResults`: All search results, exact and remaining matches
@@ -703,8 +698,6 @@ const searchPatternFly = async (searchQuery: unknown, filters?: FilterPatternFly
 
   return {
     isSearchWildCardAll,
-    // @deprecated firstExactMatch - Use exactMatches[0] or searchResults
-    firstExactMatch: sortedExactMatches[0],
     exactMatches: sortedExactMatches.slice(0, maxResults),
     remainingMatches: (maxResults - exactMatches.length) < 0 ? [] : sortedRemainingMatches.slice(0, maxResults - exactMatches.length),
     searchResults: sortedSearchResults.slice(0, maxResults),

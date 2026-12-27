@@ -110,15 +110,6 @@ type PatternFlyMcpResourcesByPath = {
 // type PatternFlyMcpResourcesByPath = Map<string, PatternFlyMcpDocEntry & PatternFlyMcpDocsMeta>;
 
 /**
- * PatternFly resources by URI with a list of entries.
- *
- * @deprecated  Under review. Use `uriIndex`.
- */
-type PatternFlyMcpResourcesByUri = {
-  [uri: string]: (PatternFlyMcpDocsCatalogDoc & PatternFlyMcpDocsMeta)[];
-};
-
-/**
  * PatternFly resources by collection with a list of entries.
  */
 type PatternFlyMcpResourcesByCollection = {
@@ -178,9 +169,6 @@ type PatternFlyMcpResourceMetadata = {
  *     overlapping versions across collections.
  * @property versionsByCollection - List of all available documentation/resource versions by collection.
  * @property resources - Patternfly available documentation and metadata by resource name.
- * @property docsIndex - `@deprecated Under review. Use Array.from(resources.keys()) instead`. Patternfly available documentation index.
- * @property componentsIndex - `@deprecated Under review. Use keywordsIndex for search or byVersionComponentNames for lookups`.
- *     Patternfly available components index.
  * @property keywordsIndex - Patternfly available keywords index.
  * @property keywordsMap - Patternfly available keywords by resource name then by version.
  * @property isFallbackDocumentation - Whether the fallback documentation is used.
@@ -189,7 +177,6 @@ type PatternFlyMcpResourceMetadata = {
  * @property hashIndex - Patternfly documentation hash->name map for helping refine search results.
  * @property byCollection - Patternfly documentation by collection with a list of entries.
  * @property byPath - Patternfly documentation by path with entries
- * @property byUri - `@deprecated Under review. Use uriIndex`. Patternfly documentation by uri with entries
  * @property byVersion - Patternfly documentation by version with entries
  * @property byVersionComponentNames - Patternfly documentation by version with component names
  */
@@ -198,8 +185,6 @@ interface PatternFlyMcpAvailableResources extends PatternFlyVersionContext {
   collectionVersions: string[];
   versionsByCollection: Record<string, string[]>;
   resources: Map<string, PatternFlyMcpResourceMetadata>;
-  docsIndex: string[];
-  componentsIndex: string[];
   keywordsIndex: string[];
   keywordsMap: PatternFlyMcpKeywordsMap;
   isFallbackDocumentation: boolean;
@@ -208,7 +193,6 @@ interface PatternFlyMcpAvailableResources extends PatternFlyVersionContext {
   hashIndex: Map<string, string>;
   byCollection: PatternFlyMcpResourcesByCollection;
   byPath: PatternFlyMcpResourcesByPath;
-  byUri: PatternFlyMcpResourcesByUri;
   byVersion: PatternFlyMcpResourcesByVersion;
   byVersionComponentNames: PatternFlyMcpComponentNames['byVersion'];
 }
@@ -528,7 +512,6 @@ const getPatternFlyMcpResources = async (contextPathOverride?: string): Promise<
   const versionsByCollection: Record<string, string[]> = {};
   const resources = new Map<string, PatternFlyMcpResourceMetadata>();
   const byPath: PatternFlyMcpResourcesByPath = {};
-  const byUri: PatternFlyMcpResourcesByUri = {};
   const byVersion: PatternFlyMcpResourcesByVersion = {};
   const byCollection: PatternFlyMcpResourcesByCollection = {};
   const pathIndexMap = new Map<string, string>();
@@ -642,14 +625,6 @@ const getPatternFlyMcpResources = async (contextPathOverride?: string): Promise<
         byPath[path] = extendedEntry;
       }
 
-      byUri[uri] ??= [];
-      byUri[uri]?.push(extendedEntry);
-
-      if (uriSchemas) {
-        byUri[uriSchemas] ??= [];
-        byUri[uriSchemas]?.push(extendedEntry);
-      }
-
       byCollection[collection] ??= [];
       byCollection[collection]?.push(extendedEntry);
 
@@ -706,10 +681,6 @@ const getPatternFlyMcpResources = async (contextPathOverride?: string): Promise<
     collectionVersions: Array.from(availableCollectionVersionsSet).sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })),
     versionsByCollection,
     resources,
-    // @deprecated docsIndex - Under review
-    docsIndex: Array.from(resources.keys()).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' })),
-    // @deprecated componentsIndex - Under review
-    componentsIndex: componentNamesIndex,
     isFallbackDocumentation: Boolean(originalDocs?.response?.isFallback),
     keywordsIndex: Array.from(new Set([
       ...componentNamesIndex,
@@ -721,8 +692,6 @@ const getPatternFlyMcpResources = async (contextPathOverride?: string): Promise<
     hashIndex: hashIndexMap,
     byCollection,
     byPath,
-    // @deprecated byUri - Under review
-    byUri,
     byVersion,
     byVersionComponentNames: componentNamesByVersion
   };
@@ -865,6 +834,5 @@ export {
   type PatternFlyMcpResources,
   type PatternFlyMcpResourcesByCollection,
   type PatternFlyMcpResourcesByPath,
-  type PatternFlyMcpResourcesByUri,
   type PatternFlyMcpResourcesByVersion
 };

@@ -592,20 +592,18 @@ const formatContentForMarkdown = (
  * {@link getPatternFlyMcpResources}. Not providing a collection removes the ability to
  * resolve for a "latest" version.
  *
- * @note **Deprecated remnant:** Behavior for `current` / `latest` is a remnant of
- * {@link normalizeEnumeratedPatternFlyVersion} and is no longer stable when combined with
- * the newer collections concept, where any collection can have an arbitrary versioning scheme.
- * `Current` / `latest` needs to be re-evaluated. Future considerations could include:
+ * @note Behavior for `current` / `latest` is a patch leveraged by {@link normalizeEnumeratedPatternFlyVersion}
+ * and should be reviewed when we implement the updated collections/records concept, where any collection can
+ * have an arbitrary versioning scheme. Considerations can include:
  * - A required or optional configuration setting on the collection tuple that explicitly
  *     designates what the latest version is.
  * - A required or optional property in the collection resource that is ingested as part of the
  *     collection metadata along with all potential versions available — this would also resolve
  *     the need to determine all available collection versions post-ingestion.
- * - An approach we haven't thought of yet.
+ * - Retaining `current` / `latest`.
  *
- * @param [version] - Version string to normalize. Aliases `current` and `latest` are currently
- *     a deprecated remnant of {@link normalizeEnumeratedPatternFlyVersion} retained for backward
- *     compatibility.
+ * @param [version] - Version string to normalize. Aliases `current` and `latest` are
+ *     retained for compatibility.
  * @param [collection] - Optional collection name to scope version resolution.
  * @returns A resolved version string, or `undefined` if no match is found.
  */

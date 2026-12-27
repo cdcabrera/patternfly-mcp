@@ -209,7 +209,7 @@ While the codebase emphasizes pragmatism, **public APIs require comprehensive JS
 /**
  * Exposed options for CLI use. A focused options interface.
  *
- * Alias of {@link CliOptions} (Internal type). `CliOptions` is deprecated; use {@link PfMcpCliOptions}.
+ * Alias of {@link CliOptions} (Internal type).
  */
 type PfMcpCliOptions = CliOptions;
 

@@ -17,7 +17,6 @@ import type {
   ServerOptions
 } from './server';
 import {
-  createMcpTool as createMcpToolFromTools,
   type ToolCreator,
   type ToolModule,
   type ToolConfig,
@@ -106,20 +105,6 @@ type PfMcpExperimentalOptions = ExperimentalOptions;
  * @note Alias of {@link CliOptions} (Internal type).
  */
 type PfMcpCliOptions = CliOptions;
-
-/**
- * `CliOptions` renamed to `PfMcpCliOptions` to avoid conflicts with internal naming.
- *
- * @deprecated Use {@link PfMcpCliOptions} instead.
- */
-type DeprecatedCliOptions = PfMcpCliOptions;
-
-/**
- * `createMcpTool` from the root entry is deprecated for external tool plugins.
- *
- * @deprecated Import from `@patternfly/patternfly-mcp/tools` instead.
- */
-const DeprecatedCreateMcpTool = createMcpToolFromTools;
 
 /**
  * Exposed options for programmatic use. A limited `DefaultOptions` interface.
@@ -285,10 +270,8 @@ const main = async (
 };
 
 export {
-  DeprecatedCreateMcpTool as createMcpTool,
   main,
   main as start,
-  type DeprecatedCliOptions as CliOptions,
   type PfMcpCliOptions,
   type PfMcpExperimentalOptions,
   type PfMcpOptions,
