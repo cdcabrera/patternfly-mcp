@@ -49,10 +49,10 @@ describe('parseCliOptions', () => {
       })
     },
     {
-      description: 'with bare --client flag when registered as experimental',
+      description: 'with --client flag',
       args: ['node', 'script.js', '--client'],
       expectedOptions: expect.objectContaining({
-        client: false
+        client: true
       })
     },
     {
@@ -325,12 +325,6 @@ describe('parseProgrammaticOptions', () => {
       input: { pluginIsolation: 'strict' },
       experimentalOptions: new Set<any>(['pluginIsolation']),
       expectedOptions: expect.objectContaining({}),
-      expectedExperimental: []
-    },
-    {
-      description: 'ignores direct client key registered as experimental',
-      input: { client: true },
-      expectedOptions: expect.not.objectContaining({ client: true }),
       expectedExperimental: []
     },
     {

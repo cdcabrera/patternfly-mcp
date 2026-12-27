@@ -111,7 +111,7 @@ Our roadmap focuses on expanding the server's reach and providing a more integra
 
 #### Deprioritized concepts and planning
 
-- **Agentless MCP client**: An MCP client for use without an LLM, allowing PatternFly tooling to integrate into CLI tools and CI/CD pipelines.
+- ~~**Agentless MCP client**: An MCP client for use without an LLM, allowing PatternFly tooling to integrate into CLI tools and CI/CD pipelines.~~ Completed as part of [release 2.6.0](https://github.com/patternfly/patternfly-mcp/releases/tag/v2.6.0)
 - ~~**YAML Configuration**: Remote tool, resource, and prompt plugins configured via YAML.~~ Currently superseded by Skills-as-Tools and [AI Plugin Marketplace](https://github.com/rh-uxd/ai-helpers).
 
 > **Contribution alignment**

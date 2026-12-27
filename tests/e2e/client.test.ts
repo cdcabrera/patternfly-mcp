@@ -13,13 +13,13 @@ const execFileAsync = promisify(execFile);
 const cliPath = resolve(process.cwd(), 'dist/cli.js');
 
 describe('CLI environment checks and arguments', () => {
-  it('should exit with error when --experimental-client is invoked without an interactive TTY', async () => {
+  it('should exit with error when --client is invoked without an interactive TTY', async () => {
     let exitError: any;
 
     try {
       await execFileAsync(
         process.execPath,
-        [cliPath, '--experimental-client'],
+        [cliPath, '--client'],
         { cwd: process.cwd(), env: process.env }
       );
     } catch (error) {
@@ -31,26 +31,10 @@ describe('CLI environment checks and arguments', () => {
     expect(exitError?.stderr).toContain('The MCP client option requires an interactive terminal (TTY).');
   });
 
-  it('should ignore unprefixed --client flag as an unrecognized flag', async () => {
-    let exitError: any;
-
-    try {
-      await execFileAsync(
-        process.execPath,
-        [cliPath, '--mode', 'test', '--client'],
-        { cwd: process.cwd(), env: process.env, timeout: 1000 }
-      );
-    } catch (error) {
-      exitError = error;
-    }
-
-    expect(exitError?.stderr || '').not.toContain('The MCP client option requires an interactive terminal (TTY).');
-  });
-
   it('should sanitize client option when started programmatically', async () => {
     const server = await start({
       mode: 'programmatic',
-      experimentalClient: true
+      client: true
     });
 
     expect(server.isRunning()).toBe(true);
@@ -67,7 +51,7 @@ describe('Interactive MCP client', () => {
       `
       Object.defineProperty(process.stdin, 'isTTY', { value: true, configurable: true });
       Object.defineProperty(process.stdout, 'isTTY', { value: true, configurable: true });
-      process.argv = ['node', '${cliPath}', '--experimental-client'];
+      process.argv = ['node', '${cliPath}', '--client'];
       import('${cliPath}');
     `
     ]);

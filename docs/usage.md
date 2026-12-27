@@ -5,6 +5,7 @@ A comprehensive guide to PatternFly MCP Server tools, resources, and configurati
 **User Guide:**
 - [Built-in tools](#built-in-tools)
 - [Built-in resources](#built-in-resources)
+- [Built-in interactive user client](#built-in-interactive-user-client)
 - [MCP client configuration](#mcp-client-configuration)
 - [Running via container](#running-via-container-podman)
 - [Custom MCP tool plugins](#custom-mcp-tool-plugins)
@@ -102,6 +103,46 @@ Access specific component documentation or technical specifications using the fo
 - **`patternfly://context`**: General PatternFly MCP server context, including high-level development rules and accessibility guidelines.
 
 > **Tip for LLMs**: When a user asks about a component you aren't familiar with, first check `patternfly://docs/index` to find the correct name, then read the documentation via `patternfly://docs/{name}`. Use `patternfly://components/index` for a cleaner list of component-only names.
+
+## Built-in interactive user client
+
+The interactive user client launches an embedded terminal UI directly connected to the MCP server over an in-process memory transport channel (`createMcpChannel`). It allows users and developers to interactively search, browse collections, inspect component schemas, view documentation, copy contents via system clipboard or OSC-52, and export local markdown files all without an agent.
+
+> **Requirement**: The interactive client requires an interactive terminal (TTY) with standard input and output attached (`stdin.isTTY` and `stdout.isTTY`). Running non-interactively or in automated headless pipelines will exit with an error.
+
+### Controls
+
+| Keystroke                 | Context         | Action                                                                         |
+|---------------------------|-----------------|--------------------------------------------------------------------------------|
+| `/`                       | Search Screen   | Prompt for new search query                                                    |
+| `<Tab>`                   | Search Screen   | Cycle through registered collections filter                                    |
+| `<↑/↓>`                   | Search & Reader | Navigate tree items or scroll reader document                                  |
+| `<Enter>`                 | Search Screen   | Select record to read or toggle collection expand/collapse                     |
+| `<Enter>` / `b` / `<Esc>` | Reader Screen   | Return to search results view                                                  |
+| `c`                       | Reader Screen   | Copy full document text to clipboard (`pbcopy`, `wl-copy`, `xclip`, or OSC-52) |
+| `r`                       | Reader Screen   | Save document to local disk as a `.md` file                                    |
+| `q` / `Ctrl+C`            | Any Screen      | Exit interactive client                                                        |
+
+### CLI
+
+Launch the interactive terminal client:
+
+```bash
+npx -y @patternfly/patternfly-mcp@latest --client
+```
+
+> **Note**: The interactive client communicates over an in-process/memory transport channel and cannot be combined with network transports like `--http`.
+
+### Programmatic
+
+```typescript
+import { start } from '@patternfly/patternfly-mcp';
+
+const server = await start({
+  mode: 'cli',
+  client: true
+});
+```
 
 ## MCP client configuration
 

@@ -23,8 +23,6 @@ exports[`getPatternFlyMcpResources should return multiple organized facets: prop
   "collectionVersions",
   "versionsByCollection",
   "resources",
-  "docsIndex",
-  "componentsIndex",
   "isFallbackDocumentation",
   "keywordsIndex",
   "keywordsMap",
@@ -33,7 +31,6 @@ exports[`getPatternFlyMcpResources should return multiple organized facets: prop
   "hashIndex",
   "byCollection",
   "byPath",
-  "byUri",
   "byVersion",
   "byVersionComponentNames",
 ]
