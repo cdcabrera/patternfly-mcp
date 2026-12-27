@@ -276,7 +276,6 @@ describe('runServer', () => {
 
   itSkip(envNodeVersion >= 24)('should close tracked persistent cache database on stopServer', async () => {
     const options = setOptions({
-      isCacheDb: true,
       cacheDb: {
         ...DEFAULT_OPTIONS.cacheDb,
         dbPath: ':memory:'

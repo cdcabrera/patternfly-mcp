@@ -8,6 +8,7 @@ A comprehensive guide to PatternFly MCP Server tools, resources, and configurati
 - [Built-in interactive user client](#built-in-interactive-user-client)
 - [MCP client configuration](#mcp-client-configuration)
 - [Running via container](#running-via-container-podman)
+- [Persistent storage](#persistent-storage)
 - [Custom MCP tool plugins](#custom-mcp-tool-plugins)
 - [Experimental settings](./experimental.md)
 - [Troubleshooting](#troubleshooting)
@@ -422,7 +423,7 @@ Notes:
 - `8080` inside the container matches the port the UBI Node.js base already advertises via `EXPOSE`, and a non-root user can bind it without extra capabilities.
 - `-i` (interactive stdin) is **not** required in HTTP mode and is omitted here.
 - `--allowed-origins` and `--allowed-hosts` are required guardrails when the server is reachable beyond stdio; set them explicitly.
-- `--read-only` is safe today because the server writes nothing to the rootfs (only `/tmp`, which is a tmpfs). When enabling persistent cache with `--experimental-cache-db`, mount a writable volume to preserve cached data across container lifecycles (see example below).
+- `--read-only` is safe today because the server writes nothing to the rootfs (only `/tmp`, which is a tmpfs). When enabling a writable persistent cache with `--cache-db`, you can preserve cached data across container lifecycles (see example below).
 - TLS is out of scope for the image itself. For anything beyond `localhost`, terminate TLS at a reverse proxy (Caddy, nginx, an OpenShift route, etc.).
 
 ##### MCP client configuration (HTTP)
@@ -461,8 +462,14 @@ podman run --rm -i \
   --cap-drop=ALL \
   -v pfmcp-cache:/cache:Z \
   ghcr.io/patternfly/patternfly-mcp:latest \
-  --experimental-cache-db /cache/
+  --cache-db /cache/
 ```
+
+## Persistent storage
+
+You can enhance the server's search, speed, and offline capabilities by persisting the cache to disk.
+
+[See development documentation for persistence](./development.md#persistent-storage)
 
 ## Custom MCP tool plugins
 

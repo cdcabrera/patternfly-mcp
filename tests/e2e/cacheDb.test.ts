@@ -1,7 +1,7 @@
 /**
  * Requires: npm run build prior to running Jest.
  * - If typings are needed, use public types from dist to avoid type identity mismatches between src and dist.
- * - End-to-end integration tests verifying SQLite persistent caching (--experimental-cache-db).
+ * - End-to-end integration tests verifying SQLite persistent caching.
  */
 import { existsSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -11,7 +11,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { setupFetchMock, type FetchMockResult } from './utils/fetchMock';
 import { startServer, type StdioTransportClient, type RpcRequest } from './utils/stdioTransportClient';
 
-describe('Persistent Cache DB (--experimental-cache-db)', () => {
+describe('Persistent Cache DB', () => {
   const cliPath = resolve(process.cwd(), 'dist/cli.js');
   let testDirs: string[] = [];
 
@@ -74,7 +74,7 @@ describe('Persistent Cache DB (--experimental-cache-db)', () => {
         serverPath: cliPath,
         args: [
           '--tools-only',
-          '--experimental-cache-db',
+          '--cache-db',
           `${tempDir}/`,
           '--mode-test-url',
           fetchMock.fixture.baseUrl
@@ -99,7 +99,7 @@ describe('Persistent Cache DB (--experimental-cache-db)', () => {
         serverPath: cliPath,
         args: [
           '--tools-only',
-          '--experimental-cache-db',
+          '--cache-db',
           `${tempDir}/`,
           '--mode-test-url',
           fetchMock.fixture.baseUrl
@@ -130,7 +130,7 @@ describe('Persistent Cache DB (--experimental-cache-db)', () => {
       cliPath,
       '--mode',
       'test',
-      '--experimental-cache-db',
+      '--cache-db',
       dbFile,
       '--log-stderr',
       '--log-level',
@@ -178,11 +178,10 @@ describe('Persistent Cache DB (--experimental-cache-db)', () => {
     directDb.close();
   }, 20000);
 
-  itSkip(envNodeVersion >= 24)('should operate with in-memory SQLite when --experimental-cache-db is passed without path argument', async () => {
+  itSkip(envNodeVersion >= 24)('should operate with in-memory SQLite', async () => {
     const client = await startServer({
       serverPath: cliPath,
       args: [
-        '--experimental-cache-db',
         '--log-stderr',
         '--log-level',
         'info'
@@ -202,28 +201,5 @@ describe('Persistent Cache DB (--experimental-cache-db)', () => {
     expect(Array.isArray(response.result.tools)).toBe(true);
 
     await client.close();
-  });
-
-  it('should fail with exit code 1 when --experimental-cache-db is enabled on Node.js version < 24', async () => {
-    const child = spawn('node', [
-      '--input-type=module',
-      '-e',
-      `Object.defineProperty(process.versions, 'node', { value: '22.0.0' }); import('${cliPath}')`,
-      '--',
-      '--experimental-cache-db'
-    ]);
-
-    let stderr = '';
-
-    child.stderr?.on('data', data => {
-      stderr += data.toString();
-    });
-
-    const exitCode = await new Promise(resolvePromise => {
-      child.on('close', resolvePromise);
-    });
-
-    expect(exitCode).toBe(1);
-    expect(stderr).toContain('Node.js version 22 found but 24 or higher is required');
   });
 });

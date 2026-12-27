@@ -777,6 +777,8 @@ describe('setFetchMemo', () => {
       mockFetchFn,
       {
         ...options.resourceMemoOptions.fetchUrl,
+        expire: options.resourceMemoOptions.fetchUrl?.persistExpire,
+        cache: expect.any(Function),
         keyHash: expect.any(Function)
       }
     );
@@ -820,7 +822,6 @@ describe('setFetchMemo', () => {
   itSkip(envNodeVersion >= 24)('should use useDb and memoSettledAdapter when cacheDb is enabled', async () => {
     const dbOptions = {
       ...getDbOptions(),
-      isCacheDb: true,
       dbPath: ':memory:'
     };
 

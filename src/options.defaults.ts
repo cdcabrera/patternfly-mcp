@@ -654,7 +654,7 @@ const DEFAULT_OPTIONS: DefaultOptions = {
   docsPaths: [],
   docsPathSlug: 'documentation:',
   experimental: [],
-  isCacheDb: false,
+  isCacheDb: true,
   isHttp: false,
   http: HTTP_OPTIONS,
   logging: LOGGING_OPTIONS,

@@ -89,8 +89,7 @@ const SET_OPTIONS = {
   version: defineOption({ cli: false })<string>(),
   client: defineOption({ cli: true })<DefaultOptions['client']>(),
   toolsOnly: defineOption({ cli: true })<DefaultOptions['toolsOnly']>(),
-  isCacheDb: defineOption({ cli: true, experimental: true })<boolean>(),
-  cacheDb: defineOption({ cli: true, experimental: true })<Partial<Pick<DefaultOptions['cacheDb'], 'dbPath'>>>()
+  cacheDb: defineOption({ cli: true })<Partial<Pick<DefaultOptions['cacheDb'], 'dbPath'>>>()
 } as const;
 
 /**

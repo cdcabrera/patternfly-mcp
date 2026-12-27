@@ -63,7 +63,7 @@ Key goals aided by moving towards plugins:
 flowchart TD
   subgraph A1["MCP server"]
     subgraph E1["Session context"]
-      subgraph F1["Logging, Resource discovery context"]
+      subgraph F1["Logging, Persistence, Resource discovery context"]
         subgraph F1A["Built-In tools"]
           F1AA(["Search PatternFly"])
           F1AB(["Use PatternFly"])
@@ -92,7 +92,6 @@ Our roadmap focuses on expanding the server's reach and providing a more integra
 #### In-progress
 
 - **Dynamic MCP collection and resource invalidation and change notifications**: Emitting `sendResourceListChanged` notifications to connected MCP clients and invalidating memoized resource index caches when asynchronous or optional collections finish hydrating.
-- **SQLite persistence layer (opt-in)**: Leveraging **Node.js 24+** built-in SQLite capabilities (`--experimental-cache-db`, see [experimental settings](./experimental.md#cachedb)) to provide an optional persistence layer for up-to-date library records and fast server startup.
 - **PatternFly API crawler hardening**: Crawler throughput controls, quality filtering, and incremental crawl resume.
 
 #### In-planning and under review
@@ -115,7 +114,7 @@ Our roadmap focuses on expanding the server's reach and providing a more integra
 - ~~**YAML Configuration**: Remote tool, resource, and prompt plugins configured via YAML.~~ Currently superseded by Skills-as-Tools and [AI Plugin Marketplace](https://github.com/rh-uxd/ai-helpers).
 
 > **Contribution alignment**
-> 
+>
 > To maintain a lean and secure core, we prioritize contributions that align with our roadmap and [security policy](../SECURITY.md). The easiest way to align is to review the repo guidelines and open an issue.
 >
 > Contributions that overlap with upcoming roadmap items (such as the shift to modular plugins or dynamic API-level data) may be deferred or redirected to ensure they align with the future state of the project.
@@ -127,8 +126,8 @@ Our roadmap focuses on expanding the server's reach and providing a more integra
 ```mermaid
 flowchart TD
   subgraph A1["MCP server"]
-    subgraph E1["Session & persistence context"]
-      subgraph F1["Logging, Resource discovery context"]
+    subgraph E1["Session context"]
+      subgraph F1["Logging, Persistence, Resource discovery context"]
         F1C(["Built-In & dynamic skill prompts"])
         F1C <--> F1A
         subgraph F1A["Built-In tools"]

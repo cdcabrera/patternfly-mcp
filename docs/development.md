@@ -6,6 +6,7 @@ Complete guide to using the PatternFly MCP Server for development including CLI 
 - [CLI usage](#cli-usage)
 - [Programmatic usage](#programmatic-usage)
 - [Experimental settings](./experimental.md)
+- [Persistent storage](#persistent-storage)
 - [MCP tool plugins](#mcp-tool-plugins)
 - [Initial troubleshooting](#initial-troubleshooting)
 - [Project development maintenance](#project-development-maintenance)
@@ -17,23 +18,24 @@ Complete guide to using the PatternFly MCP Server for development including CLI 
 
 ### Available options
 
-| Flag                                  | Description                                                                             | Default                |
-|:--------------------------------------|:----------------------------------------------------------------------------------------|:-----------------------|
-| `--http`                              | Enable HTTP transport mode                                                              | `false` (stdio mode)   |
-| `--port <num>`                        | Port for HTTP transport                                                                 | `8080`                 |
-| `--host <string>`                     | Host to bind to                                                                         | `127.0.0.1`            |
-| `--allowed-origins <origins>`         | Comma-separated list of allowed CORS origins                                            | `none`                 |
-| `--allowed-hosts <hosts>`             | Comma-separated list of allowed host headers                                            | `none`                 |
-| `--tool <path>`                       | Path to external Tool Plugin (repeatable)                                               | `none`                 |
-| `--plugin-isolation <none \| strict>` | Isolation preset for external tools-as-plugins                                          | `strict`               |
-| `--client`                            | Launch and inspect with the interactive terminal UI client                              | `false`                |
-| `--tools-only`                        | Enable legacy tool-only mode (`usePatternFlyDocs`) for clients without `resources/read` | `false`                |
-| `--log-stderr`                        | Enable terminal logging                                                                 | `false`                |
-| `--log-protocol`                      | Forward logs to MCP clients                                                             | `false`                |
-| `--log-level <level>`                 | Set log level (`debug`, `info`, `warn`, `error`)                                        | `info`                 |
-| `--mode <mode>`                       | Operational mode (`cli`, `programmatic`, `test`)                                        | `cli`                  |
-| `--mode-test-url <url>`               | Base URL for fixture/mock servers in `test` mode                                        | `none`                 |
-| `--verbose`                           | Shortcut for `--log-level debug`                                                        | `false`                |
+| Flag                                  | Description                                                                             | Default              |
+|:--------------------------------------|:----------------------------------------------------------------------------------------|:---------------------|
+| `--http`                              | Enable HTTP transport mode                                                              | `false` (stdio mode) |
+| `--port <num>`                        | Port for HTTP transport                                                                 | `8080`               |
+| `--host <string>`                     | Host to bind to                                                                         | `127.0.0.1`          |
+| `--allowed-origins <origins>`         | Comma-separated list of allowed CORS origins                                            | `none`               |
+| `--allowed-hosts <hosts>`             | Comma-separated list of allowed host headers                                            | `none`               |
+| `--tool <path>`                       | Path to external Tool Plugin (repeatable)                                               | `none`               |
+| `--plugin-isolation <none \| strict>` | Isolation preset for external tools-as-plugins                                          | `strict`             |
+| `--cache-db`                          | Local filepath, or directory, for persistent storage.                                   | `:memory:`           |
+| `--client`                            | Launch and inspect with the interactive terminal UI client                              | `false`              |
+| `--tools-only`                        | Enable legacy tool-only mode (`usePatternFlyDocs`) for clients without `resources/read` | `false`              |
+| `--log-stderr`                        | Enable terminal logging                                                                 | `false`              |
+| `--log-protocol`                      | Forward logs to MCP clients                                                             | `false`              |
+| `--log-level <level>`                 | Set log level (`debug`, `info`, `warn`, `error`)                                        | `info`               |
+| `--mode <mode>`                       | Operational mode (`cli`, `programmatic`, `test`)                                        | `cli`                |
+| `--mode-test-url <url>`               | Base URL for fixture/mock servers in `test` mode                                        | `none`               |
+| `--verbose`                           | Shortcut for `--log-level debug`                                                        | `false`              |
 
 #### Notes
 - **User client** - The interactive client requires an interactive terminal (TTY) with standard input and output attached (`stdin.isTTY` and `stdout.isTTY`). Running non-interactively or in automated headless pipelines will exit with an error.
@@ -121,6 +123,7 @@ The `start()` function accepts an optional `PfMcpOptions` object for programmati
 | `http.allowedHosts`        | `string[]`                               | List of allowed host headers.                                                                                              | `[]`             |
 | `pluginIsolation`          | `'none' \| 'strict'`                     | Isolation preset for external tools-as-plugins.                                                                            | `'strict'`       |
 | `client`                   | `boolean`                                | Launch and inspect with the interactive terminal UI client (`mode: 'cli'` only).                                           | `false`          |
+| `cacheDb.dbPath`           | `string`                                 | Local filepath, or directory, for persistent storage.                                                                      | `:memory:`       |
 | `toolsOnly`                | `boolean`                                | Enable legacy tool-only mode (`searchPatternFlyDocs` + `usePatternFlyDocs`) for clients that lack `resources/read`.        | `false`          |
 | `logging.level`            | `'debug' \| 'info' \| 'warn' \| 'error'` | Set the logging level.                                                                                                     | `'info'`         |
 | `logging.stderr`           | `boolean`                                | Enable terminal logging to stderr.                                                                                         | `false`          |
@@ -335,6 +338,88 @@ main();
 ```
 
 See [examples/](examples/) for more programmatic usage examples.
+
+## Persistent storage
+
+By default, SQLite caching is enabled for all users in `:memory:` mode. When configured with a file or directory path via `--cache-db`, cold server starts hydrate from local disk storage to reduce outbound network requests and improve response times across restarts.
+
+### Use cases
+
+| Use case                                           | Configuration                                         | Behavior                                                                                                                                                                  |
+|----------------------------------------------------|-------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **All-day desktop workflow** (default)             | Default (`:memory:`)                                  | In-memory SQLite cache is active by default for all users. Preserves cache hits throughout the active process lifecycle without writing files to disk.                    |
+| **Cross-session persistence** (reboots & restarts) | `--cache-db <path>` (e.g. `~/.cache/patternfly-mcp/`) | File-backed SQLite cache (`pfmcp.db`). Best for users who routinely restart client tools, reboot their machines, or want warm caches across completely separate sessions. |
+| **Container & CI environments**                    | `--cache-db /cache/` with volume mount                | Preserves cache database across container restarts and updates using a mounted volume (e.g., `-v pfmcp-cache:/cache:Z`).                                                  |
+
+### CLI
+
+Use the `--cache-db` flag to provide a path pointing to a directory or a specific database file:
+
+```bash
+# 1. Path to directory (persistent cache, auto-creates pfmcp.db within directory)
+npx -y @patternfly/patternfly-mcp@latest --cache-db ~/.cache/patternfly-mcp/
+
+# 2. Path with database filename (persistent cache to an explicit file)
+npx -y @patternfly/patternfly-mcp@latest --cache-db ~/.cache/patternfly-mcp/custom-cache.db
+```
+
+> **Note on `:memory:`**: In-memory SQLite caching (`:memory:`) is enabled by default for all users. Specify a file or directory path for cross-session persistence.
+
+### Programmatic
+
+Pass `cacheDb` with `dbPath` to persist the SQLite cache to disk:
+
+```typescript
+import { start } from '@patternfly/patternfly-mcp';
+
+// Custom persistent database path
+const server = await start({
+  cacheDb: {
+    dbPath: '/Users/username/.cache/patternfly-mcp/pfmcp.db'
+  }
+});
+```
+
+#### Options
+
+| Option           | Type      | Default      | Description                                                                                                                                                                                                               |
+|------------------|-----------|--------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `cacheDb.dbPath` | `string`  | `':memory:'` | Filesystem path to the database. Whitespace is trimmed; an empty value falls back to `':memory:'`. When a directory path is provided (ending in `/` or resolving to an existing folder), `pfmcp.db` is created inside it. |
+
+#### Corrupt database recovery
+
+On startup the server verifies the cache database (`PRAGMA quick_check`, foreign keys, and a scan for unexpected triggers or views). If the file at `dbPath` is a SQLite database that fails these checks, it is quarantined and regenerated:
+
+```text
+<dbPath>.corrupt.<timestamp>.<pid>
+<dbPath>-wal.corrupt.<timestamp>.<pid>   (if present)
+<dbPath>-shm.corrupt.<timestamp>.<pid>   (if present)
+```
+
+> **Note**: The cache database only stores dynamically generated, non-identifiable public documentation data. Quarantined files are kept only as a precaution and can be safely deleted.
+
+##### Recovery and troubleshooting
+
+- **Corrupt database quarantined**: No action is required; the server regenerates the cache automatically. You can delete the `.corrupt.*` files, or rename them back and restart if quarantined in error (if still corrupt, the database will be regenerated again).
+- **Non-SQLite file at `dbPath`**: If `dbPath` points to an existing non-database file (such as a text file), startup stops and leaves the file untouched. Update `dbPath` to point to a directory or valid database path and restart.
+
+### MCP Client Configuration
+
+```json
+{
+  "mcpServers": {
+    "patternfly-mcp": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@patternfly/patternfly-mcp@latest",
+        "--cache-db",
+        "/Users/username/.cache/patternfly-mcp/pfmcp.db"
+      ]
+    }
+  }
+}
+```
 
 ## MCP tool plugins
 

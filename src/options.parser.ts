@@ -74,7 +74,6 @@ const parseCliOptions = (
     logging: { ...DEFAULT_OPTIONS.logging },
     client: false,
     isHttp: false,
-    isCacheDb: false,
     toolModules: [],
     toolsOnly: false,
     pluginIsolation: undefined
@@ -119,11 +118,6 @@ const parseCliOptions = (
 
       if (lastCleanedToken === '--http') {
         result.isHttp = true;
-      }
-
-      if (lastCleanedToken === '--cache-db') {
-        result.isCacheDb = true;
-        usedExperimentalOptions.add('isCacheDb');
       }
 
       if (!tokensMap.has(lastCleanedToken)) {
@@ -239,14 +233,12 @@ const parseCliOptions = (
         result.client = true;
         break;
       case '--cache-db':
-        if (result.isCacheDb) {
-          result.cacheDb ??= {};
+        result.cacheDb ??= {};
 
-          if (typeof value === 'string' && value.trim()) {
-            result.cacheDb.dbPath = value.trim();
-          } else {
-            result.cacheDb.dbPath = DEFAULT_OPTIONS.cacheDb.dbPath;
-          }
+        if (typeof value === 'string' && value.trim()) {
+          result.cacheDb.dbPath = value.trim();
+        } else {
+          result.cacheDb.dbPath = DEFAULT_OPTIONS.cacheDb.dbPath;
         }
         break;
     }
