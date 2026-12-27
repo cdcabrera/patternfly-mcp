@@ -76,6 +76,7 @@ const parseCliOptions = (
     isHttp: false,
     isCacheDb: false,
     toolModules: [],
+    toolsOnly: false,
     pluginIsolation: undefined
   };
 
@@ -231,8 +232,8 @@ const parseCliOptions = (
           }
         }
         break;
-      case '--context-management':
-        result.contextManagement = true;
+      case '--tools-only':
+        result.toolsOnly = true;
         break;
       case '--client':
         result.client = true;

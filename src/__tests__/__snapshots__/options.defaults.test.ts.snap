@@ -9,7 +9,6 @@ exports[`options defaults should return specific properties: defaults 1`] = `
     "maxSizeBytes": 1073741824,
   },
   "client": false,
-  "contextManagement": false,
   "contextPath": "/",
   "contextUrl": "file:///",
   "docsPathSlug": "documentation:",
@@ -164,6 +163,7 @@ exports[`options defaults should return specific properties: defaults 1`] = `
     },
   },
   "toolModules": [],
+  "toolsOnly": false,
   "urlRegex": /\\^\\(https\\?:\\)\\\\/\\\\//i,
   "version": "0.0.0",
   "whitelist": {

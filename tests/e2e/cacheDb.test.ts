@@ -73,6 +73,7 @@ describe('Persistent Cache DB (--experimental-cache-db)', () => {
       client1 = await startServer({
         serverPath: cliPath,
         args: [
+          '--tools-only',
           '--experimental-cache-db',
           `${tempDir}/`,
           '--mode-test-url',
@@ -97,6 +98,7 @@ describe('Persistent Cache DB (--experimental-cache-db)', () => {
       client2 = await startServer({
         serverPath: cliPath,
         args: [
+          '--tools-only',
           '--experimental-cache-db',
           `${tempDir}/`,
           '--mode-test-url',

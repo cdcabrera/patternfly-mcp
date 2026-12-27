@@ -43,7 +43,7 @@ First and foremost, the MCP server is an application. Collections are aggregated
 
 ### Configuration and experimental features
 
-The server utilizes a centralized **Option Registry** to handle programmatic and CLI configurations. This registry manages stability by isolating new capabilities behind `experimental` flags, allowing for rapid iteration of context management and persistence features.
+The server utilizes a centralized **Option Registry** to handle programmatic and CLI configurations. This registry manages stability by isolating new capabilities behind `experimental` flags, allowing for rapid iteration.
 
 ### Tools, resources, and prompts as customizable plugins
 
@@ -65,8 +65,8 @@ flowchart TD
     subgraph E1["Session context"]
       subgraph F1["Logging, Resource discovery context"]
         subgraph F1A["Built-In tools"]
-          F1AA(["Search PatternFly docs"])
-          F1AB(["Use PatternFly docs"])
+          F1AA(["Search PatternFly"])
+          F1AB(["Use PatternFly"])
         end
         F1B <--> F1A
         F1B(["Built-In resources & discovery layer"])

@@ -25,7 +25,7 @@ export type StartHttpServerOptions = {
   logging?: Partial<PfMcpOptions['logging']> & { level?: LoggingLevel };
   toolModules?: PfMcpOptions['toolModules'];
   modeOptions?: PfMcpOptions['modeOptions'];
-  experimentalContextManagement?: PfMcpOptions['experimentalContextManagement'];
+  toolsOnly?: PfMcpOptions['toolsOnly'];
 };
 
 export type StartHttpServerSettings = PfMcpSettings;

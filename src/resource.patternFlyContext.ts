@@ -45,12 +45,18 @@ const resourceCallback = async (passedUri: URL, options = getOptions()) => {
     options.repoBugs && `- **Report bugs:** ${options.repoBugs}`
   );
   const activeExperimentalFeatures = options.experimental.join(', ') || 'None';
+  const toolsOnlyNotice = !options.toolsOnly
+    ? stringJoin.filtered(
+      `MCP tools return resource_link items (read via resources/read) only.`,
+      options.repoSupport ? `For help, visit the Troubleshooting Guide: ${options.repoSupport}` : undefined
+    )
+    : '';
 
-  const availableMcpResources = options.contextManagement
-    ? '- **MCP resources:** Can be used to list and access available documentation resources.'
-    : '- **MCP resources:** Can be used to list, filter, and read available documentation resources.';
+  const availableMcpResources = options.toolsOnly === true
+    ? '- **MCP resources:** Can be used to list, filter, and read available documentation resources.'
+    : '- **MCP resources:** Can be used to list and access available documentation resources.';
 
-  const availableToolFunctions = options.contextManagement ? 'search, list, filter, and access' : 'search, fetch, filter, and display';
+  const availableToolFunctions = options.toolsOnly === true ? 'search, fetch, filter, and display' : 'search, list, filter, and access';
 
   const { byCollection } = await getPatternFlyMcpResources.memo();
   const availableCollections = Object.keys(byCollection).length
@@ -70,7 +76,7 @@ PatternFly provides React components, design guidelines, API references, and dev
 
 **PatternFly MCP Server:**
 This MCP server provides tools and resources to access all PatternFly documentation resources across collections ranging from design to development.
-- **MCP tools:** Can be used to ${availableToolFunctions} available documentation resources.
+- **MCP tools:** Can be used to ${availableToolFunctions} available documentation resources. ${toolsOnlyNotice}
 ${availableMcpResources}
 
 **Environment:**

@@ -56,6 +56,13 @@ describe('parseCliOptions', () => {
       })
     },
     {
+      description: 'with --tools-only flag',
+      args: ['node', 'script.js', '--tools-only'],
+      expectedOptions: expect.objectContaining({
+        toolsOnly: true
+      })
+    },
+    {
       description: 'with bare --cache-db flag when registered as experimental',
       args: ['node', 'script.js', '--cache-db'],
       expectedOptions: expect.objectContaining({

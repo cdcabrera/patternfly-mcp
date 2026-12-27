@@ -179,8 +179,6 @@ exports[`Builtin tools, STDIO should return expected markdown structure for sear
 
 exports[`Logging should allow setting logging options, default 1`] = `[]`;
 
-exports[`Logging should allow setting logging options, with experimental flag set 1`] = `[]`;
-
 exports[`Logging should allow setting logging options, with log level filtering 1`] = `[]`;
 
 exports[`Logging should allow setting logging options, with mcp protocol 1`] = `

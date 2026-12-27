@@ -55,10 +55,7 @@ exports[`runServer should allow server to be stopped, http stop server: diagnost
       "Registered resource: patternfly-schemas-template",
     ],
     [
-      "Registered tool: usePatternFlyDocs",
-    ],
-    [
-      "Registered tool: searchPatternFlyDocs",
+      "Registered tool: searchPatternFly",
     ],
     [
       "test-server server running on HTTP transport",
@@ -129,10 +126,7 @@ exports[`runServer should allow server to be stopped, stdio stop server: diagnos
       "Registered resource: patternfly-schemas-template",
     ],
     [
-      "Registered tool: usePatternFlyDocs",
-    ],
-    [
-      "Registered tool: searchPatternFlyDocs",
+      "Registered tool: searchPatternFly",
     ],
     [
       "test-server server running on stdio transport",
@@ -461,10 +455,7 @@ exports[`runServer should attempt to run server, log warnings for experimental o
       "Registered resource: patternfly-schemas-template",
     ],
     [
-      "Registered tool: usePatternFlyDocs",
-    ],
-    [
-      "Registered tool: searchPatternFlyDocs",
+      "Registered tool: searchPatternFly",
     ],
     [
       "experimental-server server running on stdio transport",
@@ -504,8 +495,7 @@ exports[`runServer should attempt to run server, log warnings for experimental o
     ],
   ],
   "registerTool": [
-    "usePatternFlyDocs",
-    "searchPatternFlyDocs",
+    "searchPatternFly",
   ],
 }
 `;
@@ -855,10 +845,7 @@ exports[`runServer should attempt to run server, use default tools, http: diagno
       "Registered resource: patternfly-schemas-template",
     ],
     [
-      "Registered tool: usePatternFlyDocs",
-    ],
-    [
-      "Registered tool: searchPatternFlyDocs",
+      "Registered tool: searchPatternFly",
     ],
     [
       "test-server-2 server running on HTTP transport",
@@ -892,8 +879,7 @@ exports[`runServer should attempt to run server, use default tools, http: diagno
     ],
   ],
   "registerTool": [
-    "usePatternFlyDocs",
-    "searchPatternFlyDocs",
+    "searchPatternFly",
   ],
 }
 `;
@@ -953,10 +939,7 @@ exports[`runServer should attempt to run server, use default tools, stdio: diagn
       "Registered resource: patternfly-schemas-template",
     ],
     [
-      "Registered tool: usePatternFlyDocs",
-    ],
-    [
-      "Registered tool: searchPatternFlyDocs",
+      "Registered tool: searchPatternFly",
     ],
     [
       "test-server-1 server running on stdio transport",
@@ -990,8 +973,7 @@ exports[`runServer should attempt to run server, use default tools, stdio: diagn
     ],
   ],
   "registerTool": [
-    "usePatternFlyDocs",
-    "searchPatternFlyDocs",
+    "searchPatternFly",
   ],
 }
 `;

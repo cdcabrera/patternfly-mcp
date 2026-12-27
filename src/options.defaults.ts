@@ -11,9 +11,6 @@ import { getNodeMajorVersion } from './options.helpers';
  *
  * @template TLogOptions The logging options type, defaulting to LoggingOptions.
  * @property client - Streamlined single-tool mode for the agentless terminal client.
- * @property contextManagement - Strategy for managing agent context and response sizes, primarily within MCP tools.
- *    - 'false': Default standard text-heavy responses.
- *    - 'true': High-efficiency mode for MCP tools, using McpResource links.
  * @property contextPath - Current working directory.
  * @property contextUrl - Current working directory URL.
  * @property docsPaths - List of allowed local documentation directories handled by `docsPathSlug`
@@ -50,6 +47,9 @@ import { getNodeMajorVersion } from './options.helpers';
  * @property {typeof TOOL_MEMO_OPTIONS} toolMemoOptions - Tool-specific memoization options.
  * @property {ToolModule|ToolModule[]} toolModules - Array of external tool modules (ESM specs or paths) to be loaded and
  *     registered with the server.
+ * @property toolsOnly - Support for legacy MCP clients that do not handle `resources/read` (`resource_link` items).
+ *    - `false`: Default for modern MCP clients using McpResource links. Context optimized responses.
+ *    - `true`: Legacy MCP tool-only mode. Context heavy responses.
  * @property urlRegex - Regular expression pattern for URL matching.
  * @property version - Version of the package.
  * @property whitelist - Central outbound-URL policy options.
@@ -58,7 +58,6 @@ import { getNodeMajorVersion } from './options.helpers';
 interface DefaultOptions<TLogOptions = LoggingOptions> {
   cacheDb: CacheDbOptions;
   client: boolean;
-  contextManagement: boolean;
   contextPath: string;
   contextUrl: string;
   docsPaths: string[];
@@ -89,6 +88,7 @@ interface DefaultOptions<TLogOptions = LoggingOptions> {
   stats: StatsOptions;
   toolMemoOptions: Partial<typeof TOOL_MEMO_OPTIONS>;
   toolModules: ToolModule | ToolModule[];
+  toolsOnly: boolean;
   urlRegex: RegExp;
   version: string;
   whitelist: WhitelistOptions;
@@ -649,7 +649,6 @@ const PLUGIN_ISOLATION: DefaultOptions['pluginIsolation'][] = ['none', 'strict']
 const DEFAULT_OPTIONS: DefaultOptions = {
   cacheDb: CACHE_DB_OPTIONS,
   client: false,
-  contextManagement: false,
   contextPath: (process.env.NODE_ENV === 'local' && '/') || resolve(process.cwd()),
   contextUrl: pathToFileURL((process.env.NODE_ENV === 'local' && '/') || resolve(process.cwd())).href,
   docsPaths: [],
@@ -679,6 +678,7 @@ const DEFAULT_OPTIONS: DefaultOptions = {
   resourceModules: [],
   toolMemoOptions: TOOL_MEMO_OPTIONS,
   toolModules: [],
+  toolsOnly: false,
   separator: DEFAULT_SEPARATOR,
   urlRegex: URL_REGEX,
   version: (process.env.NODE_ENV === 'local' && '0.0.0') || packageJson.version,

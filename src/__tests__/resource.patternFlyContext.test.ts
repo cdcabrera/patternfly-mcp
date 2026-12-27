@@ -29,22 +29,26 @@ describe('resourceCallback', () => {
   it.each([
     {
       description: 'default',
-      expected: 'Troubleshooting'
+      expected: [
+        'Troubleshooting',
+        'search, list, filter, and access',
+        'list and access available documentation resources'
+      ]
     },
     {
-      description: 'contextManagement enabled',
+      description: 'toolsOnly enabled',
       options: {
-        contextManagement: true,
-        experimental: ['contextManagement'],
+        toolsOnly: true,
+        experimental: ['cacheDb'],
         mode: 'test',
         version: '1.0.0',
-        nodeVersion: 22
+        nodeVersion: 24
       },
       expected: [
-        'search, list, filter, and access',
-        'list and access available documentation resources',
+        'search, fetch, filter, and display',
+        'list, filter, and read available documentation resources',
         'Active Experimental Features',
-        'contextManagement'
+        'cacheDb'
       ]
     }
   ])('should return context content, $description', async ({ options, expected }) => {

@@ -41,6 +41,7 @@ describe('Builtin tools, HTTP transport', () => {
 
     CLIENT = await startServer({
       isHttp: true,
+      toolsOnly: true,
       modeOptions: { test: { baseUrl: FETCH_MOCK?.fixture?.baseUrl } },
       logging: { level: 'debug', protocol: true }
     });
@@ -554,13 +555,12 @@ describe('Inline tools, HTTP transport', () => {
   });
 });
 
-describe('token-saver mode, HTTP transport', () => {
+describe('default resource-link mode, HTTP transport', () => {
   let CLIENT: HttpTransportClient | undefined;
 
   beforeAll(async () => {
     CLIENT = await startServer({
-      isHttp: true,
-      experimentalContextManagement: true
+      isHttp: true
     });
   });
 

@@ -49,6 +49,7 @@ describe('Builtin tools, STDIO', () => {
     URL_MOCK = `${FETCH_MOCK?.fixture?.baseUrl}/`;
     CLIENT = await startServer({
       args: [
+        '--tools-only',
         '--mode-test-url',
         FETCH_MOCK?.fixture?.baseUrl
       ]
@@ -504,10 +505,6 @@ describe('Logging', () => {
     {
       description: 'with mcp protocol',
       args: ['--log-protocol']
-    },
-    {
-      description: 'with experimental flag set',
-      args: ['--experimental-context-management']
     }
   ])('should allow setting logging options, $description', async ({ args }) => {
     const serverArgs = [...args];
@@ -665,13 +662,11 @@ describe('Tools', () => {
   });
 });
 
-describe('token-saver mode', () => {
+describe('default resource-link mode', () => {
   let CLIENT: StdioTransportClient;
 
   beforeAll(async () => {
-    CLIENT = await startServer({
-      args: ['--experimental-context-management']
-    });
+    CLIENT = await startServer();
   });
 
   afterAll(async () => {

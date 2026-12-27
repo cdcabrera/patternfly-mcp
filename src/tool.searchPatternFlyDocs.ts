@@ -186,7 +186,7 @@ const searchPatternFlyDocsTool = (options = getOptions()): McpTool => {
     },
     callback,
     {
-      shouldRegister: opts => !opts.contextManagement && !opts.client
+      shouldRegister: opts => opts.toolsOnly === true && !opts.client
     }
   ];
 };

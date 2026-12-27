@@ -292,7 +292,7 @@ const searchPatternFlyTool = (options = getOptions()): McpTool => {
     },
     callback,
     {
-      shouldRegister: opts => opts.contextManagement === true || opts.client === true
+      shouldRegister: opts => !opts.toolsOnly || opts.client === true
     }
   ];
 };

@@ -27,6 +27,7 @@ Complete guide to using the PatternFly MCP Server for development including CLI 
 | `--tool <path>`                       | Path to external Tool Plugin (repeatable)                                               | `none`                 |
 | `--plugin-isolation <none \| strict>` | Isolation preset for external tools-as-plugins                                          | `strict`               |
 | `--client`                            | Launch and inspect with the interactive terminal UI client                              | `false`                |
+| `--tools-only`                        | Enable legacy tool-only mode (`usePatternFlyDocs`) for clients without `resources/read` | `false`                |
 | `--log-stderr`                        | Enable terminal logging                                                                 | `false`                |
 | `--log-protocol`                      | Forward logs to MCP clients                                                             | `false`                |
 | `--log-level <level>`                 | Set log level (`debug`, `info`, `warn`, `error`)                                        | `info`                 |
@@ -120,6 +121,7 @@ The `start()` function accepts an optional `PfMcpOptions` object for programmati
 | `http.allowedHosts`        | `string[]`                               | List of allowed host headers.                                                                                              | `[]`             |
 | `pluginIsolation`          | `'none' \| 'strict'`                     | Isolation preset for external tools-as-plugins.                                                                            | `'strict'`       |
 | `client`                   | `boolean`                                | Launch and inspect with the interactive terminal UI client (`mode: 'cli'` only).                                           | `false`          |
+| `toolsOnly`                | `boolean`                                | Enable legacy tool-only mode (`searchPatternFlyDocs` + `usePatternFlyDocs`) for clients that lack `resources/read`.        | `false`          |
 | `logging.level`            | `'debug' \| 'info' \| 'warn' \| 'error'` | Set the logging level.                                                                                                     | `'info'`         |
 | `logging.stderr`           | `boolean`                                | Enable terminal logging to stderr.                                                                                         | `false`          |
 | `logging.protocol`         | `boolean`                                | Forward logs to MCP clients.                                                                                               | `false`          |

@@ -18,11 +18,38 @@ A comprehensive guide to PatternFly MCP Server tools, resources, and configurati
 
 Core server tools provide a resource library for PatternFly. They are extensible by design and intended for use with available MCP resources.
 
+### Tool: searchPatternFly
+
+Default MCP tool, disabled when the legacy MCP client `--tools-only` flag is enabled.
+
+Search PatternFly components, documentation, guidelines, and JSON schemas by keyword. Allows progressive disclosure by returning MCP `resource_link` content items (collections, docs, and schemas).
+
+**Parameters:**
+- `query`: `string` (required) — Case-insensitive query for full or partial keywords, resource names, versions and more (e.g., `"button"`, `"card v6"`, `"react"`, `"*"`)
+- `collection`: `string` (optional) — Filter results by a primary collection of records (e.g., `"patternfly-docs"`, `"patternfly-component-schemas"`, `"patternfly-api"`). Note that additional specialized or experimental collections outside the primary core set may also be available or shift across releases.
+
+**Examples:**
+
+Search across all collections:
+```json
+{
+  "query": "button"
+}
+```
+
+Search filtered by collection:
+```json
+{
+  "query": "button",
+  "collection": "patternfly-docs"
+}
+```
+
 ### Tool: searchPatternFlyDocs
 
-Use this to search for PatternFly documentation URLs, `patternfly://` resource URIs, and component names. Accepts partial string matches or `*` to list all available components. From the content, you can select specific URLs, URIs, and component names to use with `usePatternFlyDocs`.
+**Registered only when `--tools-only` is enabled.**
 
-> **Transitional URI support**: The default tools also return and accept `patternfly://` URIs for compatibility. Using and passing URIs through these tools is supported as a compatibility bridge for the intended workflow; see [experimental context management](./experimental.md#contextmanagement) for details on the transitional allowance for limited MCP clients.
+Intended for use with legacy, or limited, MCP clients. Use this to search for PatternFly documentation URLs, `patternfly://` resource URIs, and component names. Accepts partial string matches or `*` to list all available components. From the content, you can select specific URLs, URIs, and component names to use with `usePatternFlyDocs`.
 
 **Parameters:**
 - `searchQuery`: `string` (required) - Case-insensitive query for keywords, component names, or versions (e.g., `"button"`, `"card v6"`, `"react"`, `"*"`)
@@ -47,7 +74,9 @@ Search filtered by collection:
 
 ### Tool: usePatternFlyDocs
 
-Fetch full documentation and component JSON schemas for specific PatternFly URLs, `patternfly://` URIs, or component names.
+**Registered only when `--tools-only` is enabled.**
+
+Intended for use with legacy, or limited, MCP clients, working in conjunction with `searchPatternFlyDocs`. Fetch full documentation and component JSON schemas for specific PatternFly URLs, `patternfly://` URIs, or component names.
 
 > **Feature**: This tool automatically detects if a URL belongs to a component (or if a "name" is provided) and appends its machine-readable JSON schema (props, types, validation) to the response, combining human-readable documentation with technical specifications.
 
@@ -56,7 +85,7 @@ Fetch full documentation and component JSON schemas for specific PatternFly URLs
 - `urlList`: `string[]` (optional) - A list of documentation URLs and/or `patternfly://` URIs from `searchPatternFlyDocs` (max 15 at a time).
 - `version`: `string` (optional) - Filter results by a specific collection version (e.g., `"v5"`, `"v6"`).
 
-> **Transitional URI support**: Prefer reading `patternfly://` URIs with MCP `resources/read` when your client supports it. Passing URIs through this tool is supported as a compatibility bridge for the intended workflow; see [experimental context management](./experimental.md#contextmanagement) for details on the transitional allowance for limited MCP clients.
+> **Transitional URI support**: Prefer reading `patternfly://` URIs with MCP `resources/read` when your client supports it. Passing URIs through this tool is supported as a compatibility bridge for the intended workflow.
 
 **Example with name:**
 ```json
@@ -503,7 +532,10 @@ To ensure you stay up to date with the latest PatternFly documentation, use the 
 ### 5. Common Error: `ERR_MODULE_NOT_FOUND`
 If your logs show `Error [ERR_MODULE_NOT_FOUND]`, it likely indicates a corrupted cache following a PatternFly MCP version update. Please follow the [Reset the npx Cache](#2-reset-the-npx-cache) steps above for your specific operating system.
 
-### 6. Community Support
+### 6. MCP Tools return resource_link items (read via resources/read) only.
+Not all MCP clients are equal. If your MCP client environment cannot read MCP resources through `resources/read`, or you are experiencing truncated server responses that your client is unable to load, it is highly recommended you restart the server using the `--tools-only` flag. See [built-in tools](#built-in-tools) for more information.
+
+### 7. Community Support
 If you have tried the steps above and are still encountering issues, or if you have specific questions about using PatternFly with your AI assistant, the following community resources are available:
 
 - **[PatternFly Slack](https://patternfly.slack.com/)**: Join our Slack community for real-time support and conversation.
