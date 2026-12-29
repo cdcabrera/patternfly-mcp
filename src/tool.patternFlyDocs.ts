@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js';
 import { type McpTool } from './mcpSdk';
-import { processDocsFunction, type ProcessedDoc } from './server.getResources';
+import { processDocsFunction, type ProcessedDoc } from './server.docs';
 import { stringJoin } from './server.helpers';
 import {
   assertInput,

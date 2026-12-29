@@ -1,4 +1,4 @@
-import { processDocsFunction } from './server.getResources';
+import { processDocsFunction } from './server.docs';
 import { type McpCollection, type McpCollectionRecord } from './collections';
 import { getOptions, getSessionOptions, runWithOptions, runWithSession } from './options.context';
 import { formatUnknownError, log } from './logger';

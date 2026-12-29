@@ -4,11 +4,11 @@ import {
   normalizeEnumeratedPatternFlyVersion,
   disabled_findClosestPatternFlyVersion
 } from '../patternFly.helpers';
-import { readLocalFileFunction } from '../server.getResources';
+import { readLocalFileFunction } from '../server.file';
 import { DEFAULT_OPTIONS } from '../options.defaults';
 
-jest.mock('../server.getResources', () => ({
-  ...jest.requireActual('../server.getResources'),
+jest.mock('../server.file', () => ({
+  ...jest.requireActual('../server.file'),
   readLocalFileFunction: {
     memo: jest.fn()
   }

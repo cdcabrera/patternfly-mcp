@@ -1,5 +1,5 @@
 import { McpError } from '@modelcontextprotocol/sdk/types.js';
-import { processDocsFunction } from '../server.getResources';
+import { processDocsFunction } from '../server.docs';
 import { getPatternFlyComponentSchema, getPatternFlyMcpResources, setCategoryDisplayLabel } from '../patternFly.getResources';
 import { searchPatternFly } from '../patternFly.search';
 import { isPlainObject } from '../server.helpers';
@@ -7,7 +7,7 @@ import { usePatternFlyDocsTool } from '../tool.patternFlyDocs';
 import { DEFAULT_OPTIONS } from '../options.defaults';
 
 // Mock dependencies
-jest.mock('../server.getResources');
+jest.mock('../server.docs');
 jest.mock('../patternFly.getResources');
 jest.mock('../patternFly.search');
 jest.mock('../server.caching', () => ({

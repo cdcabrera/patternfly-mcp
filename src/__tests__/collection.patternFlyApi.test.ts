@@ -10,12 +10,12 @@ import {
   isEmptyPayload,
   crawler
 } from '../collection.patternFlyApi';
-import { processDocsFunction } from '../server.getResources';
+import { processDocsFunction } from '../server.docs';
 import { getOptions } from '../options.context';
 import { setFetch } from '../server.fetch';
 import { DEFAULT_OPTIONS } from '../options.defaults';
 
-jest.mock('../server.getResources');
+jest.mock('../server.docs');
 jest.mock('../server.fetch');
 
 // Prefer relaxed typing in tests to focus on behavior over typings

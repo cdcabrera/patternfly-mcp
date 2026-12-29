@@ -5,7 +5,7 @@ import {
   type McpCollectionResult
 } from './collections';
 import { formatUnknownError, log } from './logger';
-import { processDocsFunction } from './server.getResources';
+import { processDocsFunction } from './server.docs';
 import { memo } from './server.caching';
 import { fetchGet } from './server.fetchGet';
 import { deferTask } from './server.task';

@@ -1,7 +1,7 @@
 import { aiHandbookCollection, collectionCallback } from '../collection.aiHandbook';
-import { processDocsFunction } from '../server.getResources';
+import { processDocsFunction } from '../server.docs';
 
-jest.mock('../server.getResources');
+jest.mock('../server.docs');
 
 const mockedProcessDocsFunction: any = processDocsFunction as any;
 
