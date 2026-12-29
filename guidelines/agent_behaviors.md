@@ -114,16 +114,16 @@ For all workflows:
 
 ### 6.1 Path Traversal Prevention
 
-When implementing tools that interact with the local filesystem, always use `resolveLocalPathFunction` to ensure paths remain within the intended directory.
+When implementing tools that interact with the local filesystem, always use `fileResolve` to ensure paths remain within the intended directory.
 
 **Secure Pattern:**
 ```typescript
-import { resolveLocalPathFunction } from './server.getResources';
+import { fileResolve } from './server.file';
 // ...
 let safePath;
 
 try {
-  safePath = resolveLocalPathFunction(requestedPath);
+  safePath = fileResolve(requestedPath);
 } catch {
   throw new McpError(ErrorCode.InvalidParams, 'Access denied');
 }

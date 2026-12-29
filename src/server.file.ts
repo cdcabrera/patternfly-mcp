@@ -93,13 +93,13 @@ const setFile = (options = getOptions()): SetFileInstance => {
  * @param [options] - Configuration options.
  * @returns The file contents as a string.
  */
-const readLocalFileFunction = async (filePath: string, options = getOptions()) =>
+const fileRead = async (filePath: string, options = getOptions()) =>
   await setFile(options).read(filePath);
 
 /**
- * Memoized version of readLocalFileFunction. Use default memo options.
+ * Memoized version of fileRead. Use default memo options.
  */
-readLocalFileFunction.memo = memo(readLocalFileFunction, DEFAULT_OPTIONS.resourceMemoOptions.readFile);
+fileRead.memo = memo(fileRead, DEFAULT_OPTIONS.resourceMemoOptions.readFile);
 
 /**
  * Resolve a local path against a base directory.
@@ -113,12 +113,12 @@ readLocalFileFunction.memo = memo(readLocalFileFunction, DEFAULT_OPTIONS.resourc
  *
  * @throws {Error} - Throws an error if the resolved path is invalid or outside the allowed base directory.
  */
-const resolveLocalPathFunction = (path: string, settings: { sep?: string } = {}, options = getOptions()) =>
+const fileResolve = (path: string, settings: { sep?: string } = {}, options = getOptions()) =>
   setFile(options).resolve(path, settings);
 
 export {
   setFile,
-  readLocalFileFunction,
-  resolveLocalPathFunction,
+  fileRead,
+  fileResolve,
   type SetFileInstance
 };

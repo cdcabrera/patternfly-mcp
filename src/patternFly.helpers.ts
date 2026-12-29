@@ -1,7 +1,7 @@
 import semver, { type SemVer } from 'semver';
 import { getOptions } from './options.context';
 import { type PatternFlyOptions } from './options.defaults';
-import { readLocalFileFunction } from './server.file';
+import { fileRead } from './server.file';
 import { findNearestPackageJson, matchPackageVersion } from './server.package';
 import { fuzzySearch } from './server.search';
 import { memo } from './server.caching';
@@ -181,7 +181,7 @@ const disabled_findClosestPatternFlyVersion = async (
   }
 
   try {
-    const content = await readLocalFileFunction.memo(pkgPath);
+    const content = await fileRead.memo(pkgPath);
     const pkg = JSON.parse(content);
     const allDeps = { ...pkg.dependencies, ...pkg.devDependencies } as Record<string, string>;
     const depNames = Object.keys(allDeps);

@@ -4,17 +4,17 @@ import {
   normalizeEnumeratedPatternFlyVersion,
   disabled_findClosestPatternFlyVersion
 } from '../patternFly.helpers';
-import { readLocalFileFunction } from '../server.file';
+import { fileRead } from '../server.file';
 import { DEFAULT_OPTIONS } from '../options.defaults';
 
 jest.mock('../server.file', () => ({
   ...jest.requireActual('../server.file'),
-  readLocalFileFunction: {
+  fileRead: {
     memo: jest.fn()
   }
 }));
 
-const mockReadLocalFile = readLocalFileFunction.memo as any as jest.Mock;
+const mockReadLocalFile = fileRead.memo as any as jest.Mock;
 
 describe('findClosestPatternFlyVersion', () => {
   it('should provide a temporary closest version that always returns the latest version', async () => {

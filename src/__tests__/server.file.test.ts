@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { setFile, readLocalFileFunction, resolveLocalPathFunction } from '../server.file';
+import { setFile, fileRead, fileResolve } from '../server.file';
 import { DEFAULT_OPTIONS } from '../options.defaults';
 
 // Mock dependencies
@@ -35,7 +35,7 @@ describe('setFile', () => {
   });
 });
 
-describe('readLocalFileFunction', () => {
+describe('fileRead', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
@@ -43,18 +43,18 @@ describe('readLocalFileFunction', () => {
   it('should attempt to read a file from disk', async () => {
     mockReadFile.mockResolvedValue('file content');
 
-    const result = await readLocalFileFunction('/path/to/file.md');
+    const result = await fileRead('/path/to/file.md');
 
     expect(mockReadFile).toHaveBeenCalledWith('/path/to/file.md', 'utf-8');
     expect(result).toBe('file content');
   });
 
   it('should have memo property', () => {
-    expect(readLocalFileFunction.memo).toBeDefined();
+    expect(fileRead.memo).toBeDefined();
   });
 });
 
-describe('resolveLocalPathFunction', () => {
+describe('fileResolve', () => {
   it.each([
     {
       description: 'basic',
@@ -81,7 +81,7 @@ describe('resolveLocalPathFunction', () => {
       path: './subdir/../file.md'
     }
   ])('should return a consistent path, $description', ({ path }) => {
-    const result = resolveLocalPathFunction(path, undefined, { ...DEFAULT_OPTIONS, contextPath: '/app/project', docsPaths: ['/app/project/documentation'] });
+    const result = fileResolve(path, undefined, { ...DEFAULT_OPTIONS, contextPath: '/app/project', docsPaths: ['/app/project/documentation'] });
 
     expect(result).toMatchSnapshot();
   });
@@ -108,6 +108,6 @@ describe('resolveLocalPathFunction', () => {
       shouldThrow: 'Access denied'
     }
   ])('should return a consistent path or throw, $description', ({ path, shouldThrow }) => {
-    expect(() => resolveLocalPathFunction(path, undefined, { ...DEFAULT_OPTIONS, contextPath: '/app/project', docsPaths: ['/app/project/documentation'] })).toThrow(shouldThrow);
+    expect(() => fileResolve(path, undefined, { ...DEFAULT_OPTIONS, contextPath: '/app/project', docsPaths: ['/app/project/documentation'] })).toThrow(shouldThrow);
   });
 });

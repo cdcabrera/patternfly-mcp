@@ -54,7 +54,7 @@ Refer to [testing standards](../CONTRIBUTING.md#testing) for project-wide requir
 - **Happy Path**: Verify standard tool/resource usage works as expected.
 - **Error Handling**: Verify that invalid parameters, missing files, and network failures return user-friendly error messages (e.g., "Did you mean 'Button'?").
 - **Edge Cases**: Test empty inputs, extreme `maxDocsToLoad` values, and complex URL patterns.
-- **Security**: Verify that `resolveLocalPathFunction` correctly prevents path traversal.
+- **Security**: Verify that `fileResolve` correctly prevents path traversal.
 
 ## 5. Execution
 

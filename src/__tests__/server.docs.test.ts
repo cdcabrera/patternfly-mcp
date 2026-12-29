@@ -3,7 +3,7 @@ import {
   promiseQueue,
   loadFileFetch
 } from '../server.docs';
-import { readLocalFileFunction } from '../server.file';
+import { fileRead } from '../server.file';
 import { fetchGet } from '../server.fetchGet';
 import { runWithOptions } from '../options.context';
 import { DEFAULT_OPTIONS } from '../options.defaults';
@@ -33,7 +33,7 @@ describe('loadFileFetch', () => {
     const mockFetchCall = jest.fn().mockResolvedValue({ text: 'content' }) as any;
     const mockReadCall = jest.fn().mockResolvedValue('content') as any;
 
-    readLocalFileFunction.memo = mockReadCall;
+    fileRead.memo = mockReadCall;
     fetchGet.memo = mockFetchCall;
 
     const result = await runWithOptions({ ...DEFAULT_OPTIONS, docsPaths: ['/app/project/documentation'], contextPath: '/app/project' }, () => loadFileFetch(pathUrl));
@@ -76,7 +76,7 @@ describe('loadFileFetch', () => {
     const mockFetchCall = jest.fn().mockResolvedValue({ text: 'mocked content' }) as any;
     const mockReadCall = jest.fn().mockResolvedValue('local content') as any;
 
-    readLocalFileFunction.memo = mockReadCall;
+    fileRead.memo = mockReadCall;
     fetchGet.memo = mockFetchCall;
 
     const result = await loadFileFetch(pathUrl, {
@@ -113,7 +113,7 @@ describe('promiseQueue', () => {
   });
 
   it('should execute promises in order', async () => {
-    readLocalFileFunction.memo = jest.fn().mockImplementation(path => Promise.resolve(path)) as any;
+    fileRead.memo = jest.fn().mockImplementation(path => Promise.resolve(path)) as any;
     fetchGet.memo = jest.fn().mockImplementation(url => Promise.reject(url)) as any;
 
     const pathUrlQueue = ['dolor-sit.md', 'https://example.com/remote.md', 'lorem-ipsum.md'];
@@ -176,19 +176,19 @@ describe('processDocsFunction', () => {
       fileMemoHits: 1
     }
   ])('should process local and remote inputs, $description', async ({ inputs, fileMemoHits = 0, fetchMemoHits = 0 }) => {
-    readLocalFileFunction.memo = jest.fn().mockResolvedValue('local file content') as any;
+    fileRead.memo = jest.fn().mockResolvedValue('local file content') as any;
     fetchGet.memo = jest.fn().mockResolvedValue({ text: 'fetched content' }) as any;
 
     const result = await processDocsFunction(inputs, { loadLimit: 10 });
 
     expect(result).toMatchSnapshot();
-    expect(readLocalFileFunction.memo).toHaveBeenCalledTimes(fileMemoHits);
+    expect(fileRead.memo).toHaveBeenCalledTimes(fileMemoHits);
     expect(fetchGet.memo).toHaveBeenCalledTimes(fetchMemoHits);
   });
 
   it('should handle errors gracefully', async () => {
     // Mock one success and one failure
-    readLocalFileFunction.memo = jest.fn()
+    fileRead.memo = jest.fn()
       .mockResolvedValueOnce('success content')
       .mockRejectedValueOnce(new Error('File not found')) as any;
     fetchGet.memo = jest.fn().mockResolvedValue({ text: 'fetched content' }) as any;
@@ -233,7 +233,7 @@ describe('processDocsFunction', () => {
       expectedPaths: ['file1.md', 'file2.md']
     }
   ])('should handle custom settings: $description', async ({ inputs, settings, expectedCount, expectedPaths }) => {
-    readLocalFileFunction.memo = jest.fn().mockImplementation(async (path: string) => `content of ${path}`) as any;
+    fileRead.memo = jest.fn().mockImplementation(async (path: string) => `content of ${path}`) as any;
     fetchGet.memo = jest.fn().mockImplementation(async (url: string) => ({ text: `content of ${url}` })) as any;
 
     const result = await processDocsFunction(inputs, settings);
@@ -244,7 +244,7 @@ describe('processDocsFunction', () => {
 
   it('should return cached results on subsequent calls with identical settings', async () => {
     processDocsFunction.memo.clear();
-    readLocalFileFunction.memo = jest.fn().mockImplementation(async (path: string) => `content of ${path}`) as any;
+    fileRead.memo = jest.fn().mockImplementation(async (path: string) => `content of ${path}`) as any;
 
     const inputs = ['file1.md', 'file2.md'];
     const settings = { loadLimit: 5 };
@@ -253,7 +253,7 @@ describe('processDocsFunction', () => {
     const secondResult = await processDocsFunction.memo(inputs, { ...settings });
 
     expect(firstResult).toEqual(secondResult);
-    expect(readLocalFileFunction.memo).toHaveBeenCalledTimes(2); // Only executed during the first invocation
+    expect(fileRead.memo).toHaveBeenCalledTimes(2); // Only executed during the first invocation
 
     processDocsFunction.memo.clear();
   });

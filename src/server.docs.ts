@@ -2,7 +2,7 @@ import { getOptions } from './options.context';
 import { DEFAULT_OPTIONS } from './options.defaults';
 import { memo } from './server.caching';
 import { fetchGet } from './server.fetchGet';
-import { readLocalFileFunction, resolveLocalPathFunction } from './server.file';
+import { fileRead, fileResolve } from './server.file';
 import { createError, isUrl } from './server.helpers';
 import { normalizeString } from './server.search';
 import { delay } from './server.task';
@@ -55,7 +55,7 @@ const loadFileFetch = async (pathOrUrl: string, options = getOptions()) => {
   let updatedPathOrUrl = pathOrUrl;
 
   try {
-    updatedPathOrUrl = resolveLocalPathFunction(pathOrUrl, undefined, options);
+    updatedPathOrUrl = fileResolve(pathOrUrl, undefined, options);
 
     const resolvedPath = mode === 'test' ? pathOrUrl : updatedPathOrUrl;
     let fetchOrFileUrl = updatedPathOrUrl;
@@ -73,7 +73,7 @@ const loadFileFetch = async (pathOrUrl: string, options = getOptions()) => {
     if (isUrl(fetchOrFileUrl)) {
       ({ text: content } = await fetchGet.memo(fetchOrFileUrl));
     } else {
-      content = await readLocalFileFunction.memo(fetchOrFileUrl);
+      content = await fileRead.memo(fetchOrFileUrl);
     }
 
     return { content, resolvedPath, path: pathOrUrl };
